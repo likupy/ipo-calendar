@@ -1293,6 +1293,13 @@ def main():
                 px["d1"] = r_["d1"]
             elif it_["listing"] == today_s and pxs.get(n_):
                 px["c"], px["st"], px["at"] = pxs[n_]["c"], pxs[n_]["st"], pxs[n_]["at"]
+        if px is None and it_["listing"] == today_s and pxs.get(n_) and pxs[n_].get("o"):   # 38 신규상장 목록을 못 읽는 날: 네이버 시초가·현재가로 채운다
+            q_ = pxs[n_]
+            px = {"o": q_["o"]}
+            if now_k.hour * 60 + now_k.minute >= 15 * 60 + 40:
+                px["d1"] = q_["c"]
+            else:
+                px["c"], px["st"], px["at"] = q_["c"], q_["st"], q_["at"]
         if px:
             it_["px"] = px
         elif it_.get("px") and not r_:
