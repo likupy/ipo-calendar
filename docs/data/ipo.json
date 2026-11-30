@@ -1,6 +1,6 @@
 {
  "v": 3,
- "updatedAt": "2026-11-30T09:41",
+ "updatedAt": "2026-11-30T12:48",
  "source": "38커뮤니케이션+OpenDART",
  "ipos": [
   {
@@ -2939,6 +2939,12 @@
    "flags": [
     "DART 공시 못 찾음"
    ],
+   "px": {
+    "o": 14050,
+    "c": 15300,
+    "st": "OPEN",
+    "at": "2026-11-30T12:47"
+   },
    "ext": {
     "dem_dates": [
      "2026-11-09",
@@ -4079,21 +4085,5 @@
    "2027-12-27": "대체공휴일(기독탄신일)"
   },
   "through": "2027-12-31"
- },
- "probe": {
-  "len": 27386,
-  "tables": 20,
-  "yucast": [],
-  "no_hrefs": [],
-  "frames": [
-   "<script type=\"text/javascript\" src=\"/common/common.js\">",
-   "<script type=\"text/javascript\" src=\"/common/menu.js\">",
-   "<script type=\"text/javascript\" src='/common/ad.js'>",
-   "<script type=\"text/javascript\" src='/ad/lib/ads_list.js'>",
-   "<script type=\"text/javascript\" src=\"lib/lib.fund.js\">"
-  ],
-  "tail": "정일 IPO 뉴스 IPO 일정 공모주 청약자격 유가증권 상장절차 코스닥 상장절차 IPO예정 추진기업 공모기업 종목분석 장외시세종목 분석 IR자료실(IPO) 기업정보 비상장 기업 코넥스 기업 K-OTC 기업 코스닥 기업 거래소 기업 비상장기업 IR 기업 공지실 기타법인(10만개) 이용안내 기업등록신청 비상장 주주동호회 K-OTC 동호회 코넥스 주주동호회 코스닥 동호회 거래소 주주동호회 베스트 주주동호회 코넥스 시세 코넥스 토론방 코넥스 뉴스 코넥스 인기글 코넥스 기업정보 코넥스 동호회 코넥스 공시자료 기업 분석자료 K-OTC 토론방 K-OTC 동호회 K-OTC 시세 K-OTC 뉴스 K-OTC 기업 K-OTC 공시 장내 토론방 전문가 투자전략 전문가 리스트 실시간 뉴스속보 장중 특징주 마켓브리핑 신규 리포트 추천종목 게시판 주주추천 게시판 주가상승 게시판 주가하락 게시판 거래소 시세판 코스닥 시세판 청구 종목 승인 종목 기업IR 일정 수요예측 일정 수요예측 결과 공모주청약 일정 신규상장 증시캘린더 실권주/일반공모 CB/BW 상장 예정일 IPO 뉴스 IPO 일정 IPO동종업체 비교 공모주 청약자격 유가증권 상장절차 코스닥 상장절차 ShowSubMenu('4'); ",
-  "detail_len": 318841,
-  "detail_text": " IPO공모 > 유캐스트 공모주청약 일정, 공모주분석 - 비상장,장외주식시장 NO.1 38커뮤니케이션 0&&parent.frames.length) { d=parent.frames[n.substring(p+1)].document; n=n.substring(0,p);} if(!(x=d[n])&&d.all) x=d.all[n]; for (i=0;!x&&i var item_rcnt_gno = item_rcnt_gno_max = 2; function rolling_menu(mode) { var total = 2; var gcnt = 1; v"
  }
 }
