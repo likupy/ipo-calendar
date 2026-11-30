@@ -4079,5 +4079,21 @@
    "2027-12-27": "대체공휴일(기독탄신일)"
   },
   "through": "2027-12-31"
+ },
+ "probe": {
+  "http://www.38.co.kr/html/fund/index.htm?o=k": {
+   "len": 27386,
+   "links": 0,
+   "o=v": 0,
+   "head": "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\">\r\n<html lang=\"ko\">\r\n<head>\r\n<title>공모주일정 -  공모청약일정, 공모주청약, 공모주분석, 기업공개, 상장, 공모일정, 공모주청약일정, 공모가, 공모주일정, 주식수, 공모주, 공모청약  - 비상장주식거래, 장외주식시장 NO.1 38커뮤니케이션 </title>\r\n<meta http-equiv=Content-type content=\"text/html; charset=euc-kr\">\r\n<meta http-equiv=\"Content-Security-Policy\" content=\"upgrade-insecure-requests\">\r\n<meta name=\"keywords\" content=\"IPO,공모주청약,공모일정, IPO공모, 공모주분석,공모가, 상장예정, 비상장, 상장예심, 스팩, 공모주, 기업공개, 공모, 청구종목, 승인종목, 기업IR, 수요예측일정, ",
+   "sample": []
+  },
+  "http://www.38.co.kr/html/fund/index.htm?o=k&page=2": {
+   "len": 27386,
+   "links": 0,
+   "o=v": 0,
+   "head": "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\">\r\n<html lang=\"ko\">\r\n<head>\r\n<title>공모주일정 -  공모청약일정, 공모주청약, 공모주분석, 기업공개, 상장, 공모일정, 공모주청약일정, 공모가, 공모주일정, 주식수, 공모주, 공모청약  - 비상장주식거래, 장외주식시장 NO.1 38커뮤니케이션 </title>\r\n<meta http-equiv=Content-type content=\"text/html; charset=euc-kr\">\r\n<meta http-equiv=\"Content-Security-Policy\" content=\"upgrade-insecure-requests\">\r\n<meta name=\"keywords\" content=\"IPO,공모주청약,공모일정, IPO공모, 공모주분석,공모가, 상장예정, 비상장, 상장예심, 스팩, 공모주, 기업공개, 공모, 청구종목, 승인종목, 기업IR, 수요예측일정, ",
+   "sample": []
+  }
  }
 }
