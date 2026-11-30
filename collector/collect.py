@@ -131,6 +131,11 @@ def scrape_38(old):
         except Exception as e:
             log("38 목록 실패", u, e)
     log(f"38 종목 번호 {len(ids)}개")
+    if not ids:   # 38 목록 페이지가 비어 오는 때(2026-11-30 확인): 이미 아는 종목 번호 + 그 뒤 번호 몇 개를 상세 페이지로 직접 확인한다
+        known = sorted(int(k[1:]) for k in old if re.fullmatch(r"n\d+", k))
+        if known:
+            ids = [str(n) for n in known] + [str(n) for n in range(known[-1] + 1, known[-1] + 16)]
+            log(f"  목록이 비어 있어 아는 번호 {len(known)}개와 이어지는 번호 15개를 직접 확인합니다")
     today = datetime.now(KST).date()
     out, cancelled = [], []
     for no in ids:
