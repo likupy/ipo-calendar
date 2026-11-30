@@ -1417,14 +1417,16 @@ def main():
 def probe():
     out = {}
     doc = json.load(open(OUT, encoding="utf-8"))
-    UA2 = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
-    for tag, u, ua in (("k_default", LIST_PAGES[0], "Mozilla/5.0"), ("k_chrome", LIST_PAGES[0], UA2), ("k_https", LIST_PAGES[0].replace("http://", "https://"), UA2), ("nw_chrome", LIST_PAGES[2], UA2), ("main", "http://www.38.co.kr/html/fund/index.htm", UA2)):
-        try:
-            h = get(u, ua=ua)
-            t = text_of(h)
-            out[tag] = {"len": len(h), "links": len(LINK.findall(h)), "o=v": len(re.findall(r"o=v", h)), "text": t[:700], "hrefs": re.findall(r'href="([^"]{0,90})"', h)[:25]}
-        except Exception as ex:
-            out[tag] = str(ex)[:200]
+    h = get(LIST_PAGES[0])
+    out["len"] = len(h)
+    out["tables"] = len(re.findall(r"<table", h, re.I))
+    out["yucast"] = [h[max(0, m.start() - 200):m.start() + 200] for m in re.finditer("유캐스트", h)][:2]
+    out["no_hrefs"] = re.findall(r'href=["\']?([^"\' >]*no=\d+[^"\' >]*)', h)[:10]
+    out["frames"] = re.findall(r"<(?:i?frame|script)[^>]{0,160}src=[^>]{0,160}>", h, re.I)[:12]
+    out["tail"] = text_of(h)[-600:]
+    d = get(DETAIL.format("2352"))
+    out["detail_len"] = len(d)
+    out["detail_text"] = text_of(d)[:300]
     doc["probe"] = out
     json.dump(doc, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
