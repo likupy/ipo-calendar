@@ -1417,15 +1417,12 @@ def main():
 def probe():
     out = {}
     doc = json.load(open(OUT, encoding="utf-8"))
-    for p in doc["ipos"]:
-        if p["name"] != "유캐스트":
-            continue
-        t = text_of(get(DETAIL.format(p["id"][1:])))
-        out["38"] = [t[max(0, m.start() - 200):m.start() + 500] for m in re.finditer(r"유통가능", t)][:4]
-        rc = ((p.get("ext") or {}).get("dart") or {}).get("실적")
-        if rc:
-            r = fetch_doc_text(rc)
-            out["rep"] = [r[max(0, m.start() - 300):m.start() + 500] for m in re.finditer(r"미확약", r)][:2]
+    for u in LIST_PAGES[:2]:
+        try:
+            h = get(u)
+            out[u] = {"len": len(h), "links": len(LINK.findall(h)), "o=v": len(re.findall(r"o=v", h)), "head": h[:500], "sample": [h[max(0, m.start() - 80):m.start() + 120] for m in re.finditer(r"o=v", h)][:3]}
+        except Exception as ex:
+            out[u] = str(ex)[:200]
     doc["probe"] = out
     json.dump(doc, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
