@@ -1417,12 +1417,14 @@ def main():
 def probe():
     out = {}
     doc = json.load(open(OUT, encoding="utf-8"))
-    for u in LIST_PAGES[:2]:
+    UA2 = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+    for tag, u, ua in (("k_default", LIST_PAGES[0], "Mozilla/5.0"), ("k_chrome", LIST_PAGES[0], UA2), ("k_https", LIST_PAGES[0].replace("http://", "https://"), UA2), ("nw_chrome", LIST_PAGES[2], UA2), ("main", "http://www.38.co.kr/html/fund/index.htm", UA2)):
         try:
-            h = get(u)
-            out[u] = {"len": len(h), "links": len(LINK.findall(h)), "o=v": len(re.findall(r"o=v", h)), "head": h[:500], "sample": [h[max(0, m.start() - 80):m.start() + 120] for m in re.finditer(r"o=v", h)][:3]}
+            h = get(u, ua=ua)
+            t = text_of(h)
+            out[tag] = {"len": len(h), "links": len(LINK.findall(h)), "o=v": len(re.findall(r"o=v", h)), "text": t[:700], "hrefs": re.findall(r'href="([^"]{0,90})"', h)[:25]}
         except Exception as ex:
-            out[u] = str(ex)[:200]
+            out[tag] = str(ex)[:200]
     doc["probe"] = out
     json.dump(doc, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
