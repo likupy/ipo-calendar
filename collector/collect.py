@@ -1051,10 +1051,15 @@ def naver_extra(t):
     return out
 
 
-def naver_listings(need, pxn=()):
+def naver_listings(need, pxn=(), allnames=()):
     """38에 상장일이 없는 종목만, 네이버 증권 공모주 페이지의 상장일을 보조로 읽는다. {norm(이름): 'YYYY-MM-DD'}"""
     out, px, fin = {}, {}, {}
     fin["_x"] = {}
+    sp2 = {norm2(k): k for k in set(need) | set(pxn) | set(allnames) if is_spac(k)}
+
+    def canon(nm):   # 스팩은 네이버 표기('우리투자제1호스팩')와 38 표기('우리투자스팩1호')가 달라서, 같은 종목이면 38 쪽 이름으로 통일한다
+        k = norm(nm)
+        return sp2.get(norm2(k), k) if is_spac(k) else k
     try:
         h = get("https://stock.naver.com/ipo", ua=NV_UA)
         codes = set(re.findall(r"/ipo/([A-Z0-9]{7})\b", h)) | set(re.findall(r'"(?:itemCode|stockCode|code)"\s*:\s*"([A-Z0-9]{7})"', h))
@@ -1076,18 +1081,18 @@ def naver_listings(need, pxn=()):
                 if nm:
                     fv = naver_final(t)
                     if fv:
-                        fin[norm(nm.group(1))] = fv
-                        fin["_x"][norm(nm.group(1))] = naver_extra(t)
+                        fin[canon(nm.group(1))] = fv
+                        fin["_x"][canon(nm.group(1))] = naver_extra(t)
                 m = re.search(r"IpoDetailSchedule_text[^>]*>\s*상장\s*</span><span[^>]*>\s*(20\d{2})\.\s*(\d{1,2})\.\s*(\d{1,2})\.", t)
-                if nm and m and norm(nm.group(1)) in need:
-                    out[norm(nm.group(1))] = f"{int(m.group(1)):04d}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
-                if nm and norm(nm.group(1)) in pxn:
+                if nm and m and canon(nm.group(1)) in need:
+                    out[canon(nm.group(1))] = f"{int(m.group(1)):04d}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
+                if nm and canon(nm.group(1)) in pxn:
                     o = re.search(r"시초가</dt><dd[^>]*>\s*([\d,]+)", t)
                     cp = re.search(r'"itemCode":"%s","currentPrice":(\d+)' % c[1:], t) or re.search(r'"itemCode":"%s"[^{}]{0,200}?"currentPrice":(\d+)' % c[1:], t)
                     st = re.search(r'"marketStatus":"(\w+)"', t)
                     at = re.search(r'"localTradedAt":"(20\d\d-\d\d-\d\dT\d\d:\d\d)', t)
                     if o and cp and st and at:
-                        px[norm(nm.group(1))] = {"o": num(o.group(1)), "c": int(cp.group(1)), "st": st.group(1), "at": at.group(1)}
+                        px[canon(nm.group(1))] = {"o": num(o.group(1)), "c": int(cp.group(1)), "st": st.group(1), "at": at.group(1)}
             except Exception as e:
                 log("  네이버 상세 실패", c, e)
     except Exception as e:
@@ -1179,7 +1184,7 @@ def main():
     today_s = datetime.now(KST).date().isoformat()
     need = {norm(d["name"]) for d in scraped if not d["listing"]}
     today_names = {norm(d["name"]) for d in scraped if d["listing"] and iso(d["listing"]) == today_s}
-    nv, pxs, nvfin = naver_listings(need, today_names)
+    nv, pxs, nvfin = naver_listings(need, today_names, {norm(d["name"]) for d in scraped})
     nwpx = scrape_nw()
     for d in scraped:
         item = {"id": "n" + d["no"], "name": d["name"], "brokers": list(d["brokers"]), "sub": [iso(d["sub"][0]), iso(d["sub"][1])]}
