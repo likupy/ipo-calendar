@@ -255,7 +255,7 @@ html.mob .dow span { color: var(--ink); font-weight: 700; }
 .sheet:not(.noti) { max-height: 95vh; overflow-y: auto; overscroll-behavior: contain; }
 .grab { display: none; }
 @media (max-width: 639px) {
-  #sheet .grab { display: block; position: absolute; top: 7px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: var(--ink-2); opacity: .4; }
+  #sheet .grab, #noti .grab { display: block; position: absolute; top: 7px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: var(--ink-2); opacity: .4; }
 }
 .sheet:not(.noti)::-webkit-scrollbar { width: 12px; }
 .sheet:not(.noti)::-webkit-scrollbar-track { background: transparent; margin: 18px 0; }
@@ -264,6 +264,7 @@ html.mob .dow span { color: var(--ink); font-weight: 700; }
 @supports (-moz-appearance: none) { .sheet:not(.noti) { scrollbar-width: thin; scrollbar-color: var(--line) transparent; } }
 @media (min-width: 640px) { .sheet:not(.noti) { max-height: 70vh; } }
 #sheet.snap { transition: height .24s ease, transform .24s ease; }
+#noti.snap { transition: transform .24s ease; }
 .sec { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
 .sec h4 { margin: 0 0 10px; font-size: 13px; font-weight: 700; }
 .bk { margin: 0 0 12px; padding: 12px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--out); }
@@ -406,6 +407,7 @@ html.mob .dow span { color: var(--ink); font-weight: 700; }
 </div>
 <div class="sheet noti" id="noti" role="dialog" aria-modal="true" aria-labelledby="notiTitle" hidden>
   <div class="sheet-head">
+    <div class="grab" aria-hidden="true"></div>
     <h3 id="notiTitle">알림</h3>
     <button id="notiClose" type="button" aria-label="닫기">✕</button>
   </div>
@@ -1002,9 +1004,50 @@ html.mob .dow span { color: var(--ink); font-weight: 700; }
   }
   function closeNoti(skipFocus) {
     $('noti').hidden = true;
+    $('noti').classList.remove('snap');
+    $('noti').style.transform = '';
     if ($('sheet').hidden) $('scrim').hidden = true;
     if (!skipFocus) $('bell').focus();
   }
+
+  /* 폰: 알림창도 상세창처럼 아래로 밀면 닫힌다(목록이 맨 위일 때, 또는 위쪽 막대·제목을 잡았을 때) */
+  (function () {
+    const nt = $('noti');
+    let g = null;
+    nt.addEventListener('touchstart', e => {
+      if (!phoneSheet() || e.touches.length !== 1 || zoomed()) { g = null; return; }
+      const t = e.touches[0], r0 = nt.getBoundingClientRect();
+      g = { x: t.clientX, y: t.clientY, t: Date.now(), mode: null, dy: 0, head: !e.target.closest('#nlist') && t.clientY - r0.top < 70 };
+    }, { passive: true });
+    nt.addEventListener('touchmove', e => {
+      if (!g) return;
+      const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+      if (!g.mode) {
+        if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
+        if (Math.abs(dx) > Math.abs(dy)) { g = null; return; }
+        g.mode = (dy > 0 && (g.head || $('nlist').scrollTop <= 0)) ? 'down' : 'scroll';
+      }
+      if (g.mode !== 'down') return;
+      if (e.cancelable) e.preventDefault();
+      g.dy = Math.max(0, dy);
+      nt.style.transform = 'translateY(' + g.dy + 'px)';
+    }, { passive: false });
+    const end = cancel => {
+      if (!g || g.mode !== 'down') { g = null; return; }
+      const dy = g.dy, v = dy / Math.max(1, Date.now() - g.t);
+      g = null;
+      nt.classList.add('snap');
+      if (!cancel && (dy > 90 || (v > 0.6 && dy > 30))) {
+        nt.style.transform = 'translateY(100%)';
+        setTimeout(() => closeNoti(), 240);
+      } else {
+        nt.style.transform = '';
+        setTimeout(() => nt.classList.remove('snap'), 260);
+      }
+    };
+    nt.addEventListener('touchend', () => end(false), { passive: true });
+    nt.addEventListener('touchcancel', () => end(true), { passive: true });
+  })();
 
   /* ---- events ---- */
   function slide(dir) {
