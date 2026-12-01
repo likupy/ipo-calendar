@@ -1429,16 +1429,28 @@ def main():
 def probe():
     out = {}
     doc = json.load(open(OUT, encoding="utf-8"))
-    h = get(LIST_PAGES[0])
-    out["len"] = len(h)
-    out["tables"] = len(re.findall(r"<table", h, re.I))
-    out["yucast"] = [h[max(0, m.start() - 200):m.start() + 200] for m in re.finditer("유캐스트", h)][:2]
-    out["no_hrefs"] = re.findall(r'href=["\']?([^"\' >]*no=\d+[^"\' >]*)', h)[:10]
-    out["frames"] = re.findall(r"<(?:i?frame|script)[^>]{0,160}src=[^>]{0,160}>", h, re.I)[:12]
-    out["tail"] = text_of(h)[-600:]
-    d = get(DETAIL.format("2352"))
-    out["detail_len"] = len(d)
-    out["detail_text"] = text_of(d)[:300]
+    t = text_of(get(DETAIL.format("2354")))
+    out["38"] = [t[max(0, m.start() - 120):m.start() + 160] for m in re.finditer(r"상장일|상장예정|상장 예정", t)][:6]
+    d = None
+    for p in doc["ipos"]:
+        if p["name"] == "우리투자스팩1호":
+            d = (p.get("ext") or {}).get("dart") or {}
+    if d and d.get("설명서"):
+        r = fetch_doc_text(d["설명서"])
+        out["dart"] = [r[max(0, m.start() - 120):m.start() + 200] for m in re.finditer(r"상장\s*예정일|상장일|신규\s*상장\s*예정", r)][:6]
+    try:
+        h = get("https://stock.naver.com/ipo", ua=NV_UA)
+        out["naver_names"] = re.findall(r"우리투자[^<\"]{0,20}", h)[:5]
+        codes = []
+        for pt in ("listing-upcoming", "subscribing", "subscribing-upcoming"):
+            lst = (json.loads(get(f"https://m.stock.naver.com/front-api/ipo/progress?progressType={pt}&page=1", ua=NV_UA)).get("result") or {}).get("ipoList") or []
+            codes += [(x.get("ipoCode"), x.get("compName")) for x in lst if "우리" in (x.get("compName") or "")]
+        out["naver_codes"] = codes
+        for c, nm in codes:
+            tt = get("https://stock.naver.com/ipo/" + c, ua=NV_UA)
+            out["naver_sched"] = re.findall(r"IpoDetailSchedule_text[^>]*>\s*([^<]{1,10})</span><span[^>]*>\s*([^<]{1,30})", tt)[:10]
+    except Exception as ex:
+        out["naver_err"] = str(ex)[:200]
     doc["probe"] = out
     json.dump(doc, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
