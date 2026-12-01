@@ -1367,14 +1367,10 @@ def main():
                 chg("chg", it, f"청약일 {rng(o['sub'])} → {rng(it['sub'])}")
             if o["sub"] == it["sub"] and o.get("refund") and it.get("refund") and o["refund"] != it["refund"]:
                 chg("chg", it, f"환불일 {md(o['refund'])} → {md(it['refund'])}")
-            if not o.get("listing") and it.get("listing"):
-                chg("new", it, f"상장일 확정 · {md(it['listing'])}")
-            elif o.get("listing") and it.get("listing") and o["listing"] != it["listing"]:
+            if o.get("listing") and it.get("listing") and o["listing"] != it["listing"]:
                 chg("chg", it, f"상장일 {md(o['listing'])} → {md(it['listing'])}")
             elif o.get("listing") and not it.get("listing"):
                 chg("chg", it, "상장일 미정으로 바뀜")
-            if o.get("price") is None and it.get("price") is not None and not it.get("spac"):
-                chg("new", it, f"확정 공모가 {it['price']:,}원")
 
     # ---- 철회·삭제 ----
     for oid, it in list(merged.items()):   # DART 에 철회신고서가 올라온 종목(38 이 아직 반영하지 않았거나 읽히지 않을 때)
@@ -1404,6 +1400,8 @@ def main():
     seen_k, allc = set(), []
     for c in prior + changes:
         k = (c["id"], c["text"])
+        if c.get("tab") == "new" and not c["text"].startswith("신규 등록"):   # 신규 알림은 새 공모주 등록만(상장일 확정·공모가 확정은 알리지 않는다)
+            continue
         if c["t"] >= cut_t and k not in seen_k:
             seen_k.add(k)
             allc.append(c)

@@ -961,7 +961,7 @@ html.mob .dow span { color: var(--ink); font-weight: 700; }
   let seen = { chg: '', new: '' };
   try { const j = JSON.parse(localStorage.getItem(SEEN_KEY) || 'null'); if (j) seen = Object.assign(seen, j); } catch (e) {}
   function saveSeen() { try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen)); } catch (e) {} }
-  const allChanges = () => (DATA.changes || []).slice().sort((a, b) => a.t < b.t ? 1 : -1);
+  const allChanges = () => (DATA.changes || []).filter(c => c.tab !== 'new' || /^신규 등록/.test(c.text)).sort((a, b) => a.t < b.t ? 1 : -1);
   function isUnseen(c) {
     const s = seen[c.tab];
     if (s) return c.t > s;
