@@ -1,6 +1,6 @@
 {
  "v": 3,
- "updatedAt": "2026-12-03T10:51",
+ "updatedAt": "2026-12-03T10:58",
  "source": "38커뮤니케이션+OpenDART",
  "ipos": [
   {
@@ -3057,6 +3057,12 @@
     }
    },
    "flags": [],
+   "px": {
+    "o": 2400,
+    "c": 1900,
+    "st": "OPEN",
+    "at": "2026-12-03T10:56"
+   },
    "ext": {
     "dem_dates": [
      "2026-11-19",
@@ -4153,17 +4159,5 @@
    "2027-12-27": "대체공휴일(기독탄신일)"
   },
   "through": "2027-12-31"
- },
- "probe": {
-  "n_first": 11,
-  "err_listed": "https://m.stock.naver.com/front-api/ipo/progress?progressType=listed&page=1: HTTP Error 400: Bad Req",
-  "err_listing": "https://m.stock.naver.com/front-api/ipo/progress?progressType=listing&page=1: HTTP Error 400: Bad Re",
-  "spacs": {
-   "A0227D0": [
-    "subscribing",
-    "우리투자제1호스팩"
-   ]
-  },
-  "hit": []
  }
 }
