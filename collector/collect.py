@@ -116,7 +116,8 @@ def parse_detail(text, no):
     band = [int(band.group(1).replace(",", "")), int(band.group(2).replace(",", ""))] if band else None
     if band and band[0] == band[1]:
         band = None
-    return {"no": no, "name": name, "progress": progress, "sub": sub, "refund": dt("환불일"), "listing": dt("(?<!신규)상장일"),
+    cd = re.search(r"종목코드\s+([0-9A-Z]{6})\b", body)
+    return {"no": no, "name": name, "code": cd.group(1) if cd else None, "progress": progress, "sub": sub, "refund": dt("환불일"), "listing": dt("(?<!신규)상장일"),
             "price": int(price.group(1).replace(",", "")) if price else None, "band": band, "brokers": brokers,
             "margin": int(mr.group(1)) if mr else None}
 
@@ -1051,7 +1052,7 @@ def naver_extra(t):
     return out
 
 
-def naver_listings(need, pxn=(), allnames=()):
+def naver_listings(need, pxn=(), allnames=(), extra_codes=()):
     """38에 상장일이 없는 종목만, 네이버 증권 공모주 페이지의 상장일을 보조로 읽는다. {norm(이름): 'YYYY-MM-DD'}"""
     out, px, fin = {}, {}, {}
     fin["_x"] = {}
@@ -1073,6 +1074,7 @@ def naver_listings(need, pxn=(), allnames=()):
                 codes |= {x["ipoCode"] for x in lst if re.fullmatch(r"[A-Z0-9]{7}", x.get("ipoCode") or "")}
                 if len(lst) < 10:
                     break
+        codes |= set(extra_codes)   # 상장 당일 종목은 네이버 목록에서 빠질 수 있어 38 종목코드로 직접 찾는다
         log(f"네이버 공모주 코드 {len(codes)}개")
         for c in sorted(codes):
             try:
@@ -1184,7 +1186,7 @@ def main():
     today_s = datetime.now(KST).date().isoformat()
     need = {norm(d["name"]) for d in scraped if not d["listing"]}
     today_names = {norm(d["name"]) for d in scraped if d["listing"] and iso(d["listing"]) == today_s}
-    nv, pxs, nvfin = naver_listings(need, today_names, {norm(d["name"]) for d in scraped})
+    nv, pxs, nvfin = naver_listings(need, today_names, {norm(d["name"]) for d in scraped}, {"A" + d["code"] for d in scraped if d.get("code") and d["listing"] and iso(d["listing"]) == today_s})
     nwpx = scrape_nw()
     for d in scraped:
         item = {"id": "n" + d["no"], "name": d["name"], "brokers": list(d["brokers"]), "sub": [iso(d["sub"][0]), iso(d["sub"][1])]}
