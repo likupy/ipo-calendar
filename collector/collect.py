@@ -1434,27 +1434,26 @@ def main():
 def probe():
     out = {}
     doc = json.load(open(OUT, encoding="utf-8"))
-    h = get("https://stock.naver.com/ipo", ua=NV_UA)
-    codes = set(re.findall(r"/ipo/([A-Z0-9]{7})\b", h)) | set(re.findall(r'"(?:itemCode|stockCode|code)"\s*:\s*"([A-Z0-9]{7})"', h))
-    out["n_first"] = len(codes)
-    names = {}
-    for pt in ("listing-upcoming", "subscribing", "subscribing-upcoming", "listed", "listing", "demand-forecasting"):
-        for pg in (1, 2):
-            try:
-                lst = (json.loads(get(f"https://m.stock.naver.com/front-api/ipo/progress?progressType={pt}&page={pg}", ua=NV_UA)).get("result") or {}).get("ipoList") or []
-            except Exception as e:
-                out["err_" + pt] = str(e)[:100]
-                break
-            for x in lst:
-                names[x.get("ipoCode")] = (pt, x.get("compName"))
-            if len(lst) < 10:
-                break
-    out["spacs"] = {c: v for c, v in names.items() if v[1] and "스팩" in v[1]}
-    hit = [c for c, v in names.items() if v[1] and "신영" in v[1]]
-    out["hit"] = hit
-    for c in hit[:2]:
-        t = get("https://stock.naver.com/ipo/" + c, ua=NV_UA)
-        out["page_" + c] = {"title": re.findall(r"<title>([^<]*)", t)[:1], "시초가": [t[max(0, m.start() - 60):m.start() + 160] for m in re.finditer("시초가", t)][:3], "cur": re.findall(r'"currentPrice":\d+', t)[:3], "mstat": re.findall(r'"marketStatus":"\w+"', t)[:2], "sched": re.findall(r"IpoDetailSchedule_text[^>]*>\s*([^<]{1,10})</span><span[^>]*>\s*([^<]{1,30})", t)[:10]}
+    key = os.environ.get("YT_API_KEY", "").strip()
+    chs = yt_channels(key)
+    out["channels"] = chs
+    ch = chs[-1]
+    j = json.loads(get("https://www.googleapis.com/youtube/v3/playlistItems?" + urllib.parse.urlencode({"part": "snippet", "maxResults": 40, "playlistId": "UU" + ch["id"][2:], "key": key}), timeout=30))
+    ids = [x["snippet"]["resourceId"]["videoId"] for x in j.get("items", [])]
+    rows = []
+    for k in range(0, len(ids), 50):
+        v = json.loads(get("https://www.googleapis.com/youtube/v3/videos?" + urllib.parse.urlencode({"part": "snippet,liveStreamingDetails", "id": ",".join(ids[k:k + 50]), "key": key}), timeout=30))
+        for it in v.get("items", []):
+            ld = it.get("liveStreamingDetails") or {}
+            rows.append([it["id"], it["snippet"]["title"][:80], it["snippet"].get("liveBroadcastContent"), ld.get("scheduledStartTime"), ld.get("actualStartTime"), ld.get("actualEndTime")])
+    out["uploads"] = rows
+    out["playlist_n"] = len(ids)
+    try:
+        for ev in ("live", "upcoming"):
+            s_ = json.loads(get("https://www.googleapis.com/youtube/v3/search?" + urllib.parse.urlencode({"part": "snippet", "channelId": ch["id"], "eventType": ev, "type": "video", "maxResults": 10, "key": key}), timeout=30))
+            out["search_" + ev] = [[x["id"].get("videoId"), x["snippet"]["title"][:80]] for x in s_.get("items", [])]
+    except Exception as ex:
+        out["search_err"] = str(ex)[:150]
     doc["probe"] = out
     json.dump(doc, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
