@@ -337,6 +337,14 @@ html.mob .dow span { color: var(--ink); font-weight: 700; }
 .xchip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 99px; font-size: 12.5px; font-weight: 600; color: var(--ink); text-decoration: none; }
 .xchip i { font-style: normal; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: var(--today); color: var(--ink-2); }
 .xsub { margin: 16px 0 8px; font-size: 12.5px; font-weight: 700; }
+.lvb { display: inline-flex; align-items: center; gap: 5px; background: #E5362B; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 5px; letter-spacing: .02em; font-style: normal; }
+.lvb::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #fff; }
+.rpb { display: inline-block; background: var(--ref-bg); color: var(--ref-fg); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 5px; font-style: normal; }
+.lvcard { display: flex; align-items: center; gap: 10px; padding: 12px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--out); text-decoration: none; color: inherit; }
+.lvcard .tt { flex: 1; min-width: 0; }
+.lvcard b { display: block; font-size: 13px; line-height: 1.35; margin-top: 5px; }
+.lvcard .go { flex: none; font-size: 12.5px; font-weight: 700; color: #fff; background: #E5362B; padding: 8px 12px; border-radius: 9px; }
+.xth .badge { position: absolute; top: 6px; left: 6px; }
 .xyts { display: flex; gap: 10px; overflow-x: auto; margin-right: -18px; padding-right: 18px; padding-bottom: 4px; }
 .xyc { flex: none; width: 200px; color: inherit; text-decoration: none; }
 .xth { position: relative; height: 112px; border-radius: 10px; background: #2B3340 center / cover no-repeat; display: grid; place-items: center; overflow: hidden; }
@@ -810,6 +818,14 @@ html.mob .dow span { color: var(--ink); font-weight: 700; }
     if (d['신고서']) l += '<a class="xchip" href="' + dl(d['신고서']) + '" target="_blank" rel="noopener noreferrer"><i>DART</i>증권신고서 ↗</a>';
     if (d['설명서']) l += '<a class="xchip" href="' + dl(d['설명서']) + '" target="_blank" rel="noopener noreferrer"><i>DART</i>투자설명서 ↗</a>';
     if (d['실적']) l += '<a class="xchip" href="' + dl(d['실적']) + '" target="_blank" rel="noopener noreferrer"><i>DART</i>실적보고서 ↗</a>';
+    const yl = e.yl || [], lvn = yl.filter(v => v.s === 'live'), rpl = yl.filter(v => v.s === 'end');
+    const yu = id => 'https://www.youtube.com/watch?v=' + esc(id);
+    if (lvn.length || rpl.length) {
+      h += '<div class="sec"><h4>라이브</h4>' + lvn.map(v => '<a class="lvcard" href="' + yu(v.id) + '" target="_blank" rel="noopener noreferrer"><div class="tt"><span class="lvb">LIVE</span><b>' + esc(v.t) + '</b></div><span class="go">보러 가기</span></a>').join('');
+      if (rpl.length) h += '<div class="xyts">' + rpl.map(v => '<a class="xyc" href="' + yu(v.id) + '" target="_blank" rel="noopener noreferrer">' +
+        '<div class="xth" style="background-image:url(https://i.ytimg.com/vi/' + esc(v.id) + '/mqdefault.jpg)"><div class="pl">▶</div><span class="badge"><i class="rpb">다시보기</i></span></div><b>' + esc(v.t) + '</b><span>' + esc(v.c || '공모주투자') + (v.d ? ' · ' + md(v.d) : '') + '</span></a>').join('') + '</div>';
+      h += '</div>';
+    }
     h += '<div class="sec"><h4>영상</h4>';
     if (e.yt && e.yt.length) {
       h += '<div class="xyts">' + e.yt.map(v => '<a class="xyc" href="https://www.youtube.com/watch?v=' + esc(v.id) + '" target="_blank" rel="noopener noreferrer">' +

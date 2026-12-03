@@ -849,6 +849,33 @@ def yt_live_flags(ids, key):
     return out
 
 
+LIVE_TITLE = re.compile(r"^\s*\[\s*공모주\s*(경쟁률|상장\s*LIVE)\s*\]", re.I)   # 비례배정·의견나눔 등 다른 라이브는 제외
+
+
+def yt_live_info(ids, key):
+    """라이브 영상 상태 {id: {'s': 'live'|'end', 'd': 'YYYY-MM-DD'}}. 방송 전·비공개·삭제는 담지 않는다."""
+    out = {}
+    try:
+        for i in range(0, len(ids), 50):
+            j = json.loads(get("https://www.googleapis.com/youtube/v3/videos?" + urllib.parse.urlencode(
+                {"part": "snippet,liveStreamingDetails", "id": ",".join(ids[i:i + 50]), "key": key}), timeout=30))
+            for it in j.get("items", []):
+                ld = it.get("liveStreamingDetails") or {}
+                st = it.get("snippet", {}).get("liveBroadcastContent")
+                t0 = ld.get("actualStartTime")
+                if not t0:
+                    continue   # 아직 시작 전
+                d = datetime.fromisoformat(t0.replace("Z", "+00:00")).astimezone(KST).strftime("%Y-%m-%d")
+                if st == "live":
+                    out[it["id"]] = {"s": "live", "d": d}
+                elif ld.get("actualEndTime"):
+                    out[it["id"]] = {"s": "end", "d": d}
+    except Exception as ex:
+        log("  YouTube 라이브 상태 확인 실패:", ex)
+        return None   # 실패하면 이전 값을 그대로 둔다
+    return out
+
+
 def yt_key(s):
     return re.sub(r"[\s\[\]()\-_·,.!?'\"~]", "", s or "")
 
@@ -877,7 +904,7 @@ def enrich(merged, old, alias):
             continue
         oe = (old.get(iid) or {}).get("ext") or {}
         done = it.get("listing") and it["listing"] < (today - timedelta(days=3)).isoformat()
-        if oe.get("v") == EXT_VER and done and (oe.get("inst") or not oe.get("comp") or oe.get("inst_tried")) and (not oe.get("fin") or oe["fin"].get("rv") == 2) and (not is_spac(it["name"]) or (oe.get("corp_v") == 2 and oe.get("yt_v") == 2)):
+        if oe.get("v") == EXT_VER and done and (oe.get("inst") or not oe.get("comp") or oe.get("inst_tried")) and (not oe.get("fin") or oe["fin"].get("rv") == 2) and (not is_spac(it["name"]) or (oe.get("corp_v") == 2 and oe.get("yt_v") == 3)):
             if oe.get("put_v") != 2 and oe.get("dart"):   # 환매청구권은 이 종목들도 한 번만 따로 읽는다
                 oe = dict(oe)
                 read_put(oe, oe["dart"])
@@ -984,11 +1011,20 @@ def enrich(merged, old, alias):
                 if not lv:
                     keep[i] = dict(cand[i], lv=False)
             e["yt"] = sorted(keep.values(), key=lambda v: v.get("p", ""), reverse=True)[:4]
+            lc = [i for i in cand if LIVE_TITLE.search(cand[i]["t"])]
+            li = (yt_live_info(lc, apikey) if lc else {}) if apikey else None
+            if li is not None:
+                yl = [{"id": i, "t": cand[i]["t"], "s": li[i]["s"], "d": li[i]["d"], "c": cand[i]["c"]} for i in lc if i in li]
+                e["yl"] = [v for v in sorted(yl, key=lambda v: v["d"], reverse=True) if v["s"] == "live"] + \
+                          [v for v in sorted(yl, key=lambda v: v["d"], reverse=True) if v["s"] == "end"][:4]
+                if not e["yl"]:
+                    e.pop("yl", None)
+            log(f"  라이브 {it['name']}: 후보 {len(lc)}개 → 표시 {len(e.get('yl', []))}개")
             log(f"  영상 {it['name']}: 후보 {len(cand)}개 → 동영상 {len(keep)}개 (API {'사용' if apikey else '없음'}, 라이브/쇼츠 제외 {sum(1 for i in todo if i not in keep)}개)")
         except Exception as ex:
             log("  YouTube 실패", ex)
         e["v"] = EXT_VER
-        e["yt_v"] = 2   # 스팩 영상 매칭 규칙(증권사+호수) 적용 버전
+        e["yt_v"] = 3   # 스팩 영상 매칭 규칙(증권사+호수) 적용 버전
         it["ext"] = e
 
 
