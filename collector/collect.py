@@ -1071,6 +1071,10 @@ def naver_final(t):
             v = float(r.group(1).replace(",", ""))
             if v > 0:
                 out[b] = v
+    if not ms:   # 증권사 이름 없이 '청약결과'만 있는 페이지(단일 증권사): '*' 로 담았다가 종목의 유일한 증권사에 연결한다
+        r = re.search(r"최종\s*비례배정\s*경쟁률</dt><dd[^>]*>\s*([\d,]+(?:\.\d+)?)\s*:\s*1", t)
+        if r and float(r.group(1).replace(",", "")) > 0:
+            out["*"] = float(r.group(1).replace(",", ""))
     return out
 
 
@@ -1085,6 +1089,11 @@ def naver_extra(t):
         b = short_broker(m.group(1))
         if n and c and b:
             out[b] = {"n": num(n.group(1)), "c": float(c.group(1).replace(",", ""))}
+    if not ms:
+        n = re.search(r"최종\s*청약\s*신청건수</dt><dd[^>]*>\s*([\d,]+)\s*건", t)
+        c = re.search(r"최종\s*종합\s*청약\s*경쟁률</dt><dd[^>]*>\s*([\d,]+(?:\.\d+)?)\s*:\s*1", t)
+        if n and c:
+            out["*"] = {"n": num(n.group(1)), "c": float(c.group(1).replace(",", ""))}
     return out
 
 
@@ -1304,11 +1313,16 @@ def main():
     for it_ in merged.values():   # 네이버 증권사별 최종 비례배정 경쟁률. 목록에서 빠진 지난 종목은 DART 종목코드로 상세 페이지를 직접 읽는다(종목당 한 번)
         v_ = nvfin.get(norm(it_.get("name", "")))
         if v_:
-            it_["nvr"] = v_
             x_ = (nvfin.get("_x") or {}).get(norm(it_.get("name", "")))
-            if x_:
-                it_["nvx"] = x_
-            continue
+            if "*" in v_ or "*" in (x_ or {}):   # 증권사 이름이 없는 단일 증권사 결과
+                bs_ = it_.get("brokers") or []
+                v_ = {bs_[0]: v_["*"]} if len(bs_) == 1 and "*" in v_ else {k: w for k, w in v_.items() if k != "*"}
+                x_ = {bs_[0]: x_["*"]} if len(bs_) == 1 and "*" in (x_ or {}) else {k: w for k, w in (x_ or {}).items() if k != "*"}
+            if v_:
+                it_["nvr"] = v_
+                if x_:
+                    it_["nvx"] = x_
+                continue
         e_ = it_.get("ext") or {}
         if it_.get("nvr") or it_.get("nvr_tried") or not (e_.get("fin") and e_.get("corp")):
             continue
