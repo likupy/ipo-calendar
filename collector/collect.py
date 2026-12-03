@@ -1470,26 +1470,26 @@ def main():
 def probe():
     out = {}
     doc = json.load(open(OUT, encoding="utf-8"))
-    key = os.environ.get("YT_API_KEY", "").strip()
-    chs = yt_channels(key)
-    out["channels"] = chs
-    ch = chs[-1]
-    j = json.loads(get("https://www.googleapis.com/youtube/v3/playlistItems?" + urllib.parse.urlencode({"part": "snippet", "maxResults": 40, "playlistId": "UU" + ch["id"][2:], "key": key}), timeout=30))
-    ids = [x["snippet"]["resourceId"]["videoId"] for x in j.get("items", [])]
-    rows = []
-    for k in range(0, len(ids), 50):
-        v = json.loads(get("https://www.googleapis.com/youtube/v3/videos?" + urllib.parse.urlencode({"part": "snippet,liveStreamingDetails", "id": ",".join(ids[k:k + 50]), "key": key}), timeout=30))
-        for it in v.get("items", []):
-            ld = it.get("liveStreamingDetails") or {}
-            rows.append([it["id"], it["snippet"]["title"][:80], it["snippet"].get("liveBroadcastContent"), ld.get("scheduledStartTime"), ld.get("actualStartTime"), ld.get("actualEndTime")])
-    out["uploads"] = rows
-    out["playlist_n"] = len(ids)
+    codes = set()
+    for pt in ("listing-upcoming", "subscribing", "subscribing-upcoming"):
+        try:
+            lst = (json.loads(get(f"https://m.stock.naver.com/front-api/ipo/progress?progressType={pt}&page=1", ua=NV_UA)).get("result") or {}).get("ipoList") or []
+            out["list_" + pt] = [[x.get("ipoCode"), x.get("stockName") or x.get("name")] for x in lst]
+            for x in lst:
+                if "우리투자" in json.dumps(x, ensure_ascii=False):
+                    out["item_" + pt] = x
+                    codes.add(x["ipoCode"])
+        except Exception as ex:
+            out["err_" + pt] = str(ex)[:150]
+    for c in codes:
+        t = get("https://stock.naver.com/ipo/" + c, ua=NV_UA)
+        i = t.find("청약결과")
+        out["naver_" + c] = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t[i:i + 6000] if i >= 0 else t[:50]))[:1800]
+        out["naver_has_final_" + c] = naver_final(t)
     try:
-        for ev in ("live", "upcoming"):
-            s_ = json.loads(get("https://www.googleapis.com/youtube/v3/search?" + urllib.parse.urlencode({"part": "snippet", "channelId": ch["id"], "eventType": ev, "type": "video", "maxResults": 10, "key": key}), timeout=30))
-            out["search_" + ev] = [[x["id"].get("videoId"), x["snippet"]["title"][:80]] for x in s_.get("items", [])]
-    except Exception as ex:
-        out["search_err"] = str(ex)[:150]
+        h = get("https://www.38.co.kr/html/fund/index.htm?o=r1", ua=NV_UA) if False else ""
+    except Exception:
+        pass
     doc["probe"] = out
     json.dump(doc, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
