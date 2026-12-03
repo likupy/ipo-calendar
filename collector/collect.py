@@ -1432,28 +1432,27 @@ def main():
 def probe():
     out = {}
     doc = json.load(open(OUT, encoding="utf-8"))
-    t = text_of(get(DETAIL.format("2354")))
-    out["38"] = [t[max(0, m.start() - 120):m.start() + 160] for m in re.finditer(r"상장일|상장예정|상장 예정", t)][:6]
-    d = None
-    for p in doc["ipos"]:
-        if p["name"] == "우리투자스팩1호":
-            d = (p.get("ext") or {}).get("dart") or {}
-    if d and d.get("설명서"):
-        r = fetch_doc_text(d["설명서"])
-        out["dart"] = [r[max(0, m.start() - 120):m.start() + 200] for m in re.finditer(r"상장\s*예정일|상장일|신규\s*상장\s*예정", r)][:6]
-    try:
-        h = get("https://stock.naver.com/ipo", ua=NV_UA)
-        out["naver_names"] = re.findall(r"우리투자[^<\"]{0,20}", h)[:5]
-        codes = []
-        for pt in ("listing-upcoming", "subscribing", "subscribing-upcoming"):
-            lst = (json.loads(get(f"https://m.stock.naver.com/front-api/ipo/progress?progressType={pt}&page=1", ua=NV_UA)).get("result") or {}).get("ipoList") or []
-            codes += [(x.get("ipoCode"), x.get("compName")) for x in lst if "우리" in (x.get("compName") or "")]
-        out["naver_codes"] = codes
-        for c, nm in codes:
-            tt = get("https://stock.naver.com/ipo/" + c, ua=NV_UA)
-            out["naver_sched"] = re.findall(r"IpoDetailSchedule_text[^>]*>\s*([^<]{1,10})</span><span[^>]*>\s*([^<]{1,30})", tt)[:10]
-    except Exception as ex:
-        out["naver_err"] = str(ex)[:200]
+    h = get("https://stock.naver.com/ipo", ua=NV_UA)
+    codes = set(re.findall(r"/ipo/([A-Z0-9]{7})\b", h)) | set(re.findall(r'"(?:itemCode|stockCode|code)"\s*:\s*"([A-Z0-9]{7})"', h))
+    out["n_first"] = len(codes)
+    names = {}
+    for pt in ("listing-upcoming", "subscribing", "subscribing-upcoming", "listed", "listing", "demand-forecasting"):
+        for pg in (1, 2):
+            try:
+                lst = (json.loads(get(f"https://m.stock.naver.com/front-api/ipo/progress?progressType={pt}&page={pg}", ua=NV_UA)).get("result") or {}).get("ipoList") or []
+            except Exception as e:
+                out["err_" + pt] = str(e)[:100]
+                break
+            for x in lst:
+                names[x.get("ipoCode")] = (pt, x.get("compName"))
+            if len(lst) < 10:
+                break
+    out["spacs"] = {c: v for c, v in names.items() if v[1] and "스팩" in v[1]}
+    hit = [c for c, v in names.items() if v[1] and "신영" in v[1]]
+    out["hit"] = hit
+    for c in hit[:2]:
+        t = get("https://stock.naver.com/ipo/" + c, ua=NV_UA)
+        out["page_" + c] = {"title": re.findall(r"<title>([^<]*)", t)[:1], "시초가": [t[max(0, m.start() - 60):m.start() + 160] for m in re.finditer("시초가", t)][:3], "cur": re.findall(r'"currentPrice":\d+', t)[:3], "mstat": re.findall(r'"marketStatus":"\w+"', t)[:2], "sched": re.findall(r"IpoDetailSchedule_text[^>]*>\s*([^<]{1,10})</span><span[^>]*>\s*([^<]{1,30})", t)[:10]}
     doc["probe"] = out
     json.dump(doc, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
