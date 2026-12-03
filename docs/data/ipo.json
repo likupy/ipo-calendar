@@ -4153,5 +4153,17 @@
    "2027-12-27": "대체공휴일(기독탄신일)"
   },
   "through": "2027-12-31"
+ },
+ "probe": {
+  "n_first": 11,
+  "err_listed": "https://m.stock.naver.com/front-api/ipo/progress?progressType=listed&page=1: HTTP Error 400: Bad Req",
+  "err_listing": "https://m.stock.naver.com/front-api/ipo/progress?progressType=listing&page=1: HTTP Error 400: Bad Re",
+  "spacs": {
+   "A0227D0": [
+    "subscribing",
+    "우리투자제1호스팩"
+   ]
+  },
+  "hit": []
  }
 }
