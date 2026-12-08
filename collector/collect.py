@@ -1486,26 +1486,13 @@ def main():
 def probe():
     out = {}
     doc = json.load(open(OUT, encoding="utf-8"))
-    codes = set()
-    for pt in ("listing-upcoming", "subscribing", "subscribing-upcoming"):
-        try:
-            lst = (json.loads(get(f"https://m.stock.naver.com/front-api/ipo/progress?progressType={pt}&page=1", ua=NV_UA)).get("result") or {}).get("ipoList") or []
-            out["list_" + pt] = [[x.get("ipoCode"), x.get("stockName") or x.get("name")] for x in lst]
-            for x in lst:
-                if "우리투자" in json.dumps(x, ensure_ascii=False):
-                    out["item_" + pt] = x
-                    codes.add(x["ipoCode"])
-        except Exception as ex:
-            out["err_" + pt] = str(ex)[:150]
-    for c in codes:
-        t = get("https://stock.naver.com/ipo/" + c, ua=NV_UA)
-        i = t.find("청약결과")
-        out["naver_" + c] = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t[i:i + 6000] if i >= 0 else t[:50]))[:1800]
-        out["naver_has_final_" + c] = naver_final(t)
-    try:
-        h = get("https://www.38.co.kr/html/fund/index.htm?o=r1", ua=NV_UA) if False else ""
-    except Exception:
-        pass
+    for iid, nm in [('n2353', '인터엑스'), ('n2358', '다비오')]:
+        t = text_of(get(DETAIL.format(iid[1:])))
+        seg = {}
+        for key in ("의무보유확약", "유통가능", "총 수량 대비", "기관투자자등"):
+            xs = [m.start() for m in re.finditer(key, t)]
+            seg[key] = [re.sub(r"\s+", " ", t[max(0, x - 150):x + 900]) for x in xs[:3]]
+        out[nm] = seg
     doc["probe"] = out
     json.dump(doc, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
