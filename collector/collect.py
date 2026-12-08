@@ -1488,11 +1488,10 @@ def probe():
     doc = json.load(open(OUT, encoding="utf-8"))
     for iid, nm in [('n2353', '인터엑스'), ('n2358', '다비오')]:
         t = text_of(get(DETAIL.format(iid[1:])))
-        seg = {}
-        for key in ("의무보유확약", "유통가능", "총 수량 대비", "기관투자자등"):
-            xs = [m.start() for m in re.finditer(key, t)]
-            seg[key] = [re.sub(r"\s+", " ", t[max(0, x - 150):x + 900]) for x in xs[:3]]
-        out[nm] = seg
+        i = t.find("4.공모후 유통가능 물량")
+        j = t.find("5.", i + 30) if i >= 0 else -1
+        sec = re.sub(r"\s+", " ", t[i:(j if j > i else i + 20000)])
+        out[nm] = {"sec_len": len(sec), "head": sec[:300], "tail": sec[-1800:], "합계": [sec[max(0, m.start() - 60):m.start() + 260] for m in re.finditer(r"합\s*계", sec)][:6]}
     doc["probe"] = out
     json.dump(doc, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
