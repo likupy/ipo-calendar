@@ -240,11 +240,11 @@ html.mob .dow span { color: var(--ink); font-weight: 700; }
 :is(.bell, #notiClose, .tab, .nitem):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .noti { display: flex; flex-direction: column; height: min(50vh, 640px); }
 #notiClose { flex: none; width: 36px; height: 36px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; cursor: pointer; font-size: 15px; }
-.tabs { display: flex; gap: 4px; margin: 14px 0 10px; padding: 3px; border-radius: 12px; background: var(--out); border: 1px solid var(--line); }
-.tab { flex: 1; padding: 8px 0; border: 0; border-radius: 9px; background: none; color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-.tab[aria-selected="true"] { color: var(--ink); background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.tabs { display: flex; margin: 14px 0 0; border-bottom: 1px solid var(--line); }
+.tab { flex: 1; padding: 9px 0 10px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
 .tdot { display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: var(--dot); vertical-align: 2px; }
-.nlist { list-style: none; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 0; }
+.nlist { list-style: none; margin: 10px 0 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 0; }
 .nlist li { margin: 0 0 8px; }
 .nitem { display: block; width: 100%; box-sizing: border-box; padding: 11px 13px; text-align: left; background: var(--out); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); font: inherit; cursor: pointer; }
 .nitem.static { cursor: default; }
