@@ -226,15 +226,14 @@ html.mob .dow span { color: var(--ink); font-weight: 700; }
 .bell svg { width: 17px; height: 17px; }
 .bell .dot { position: absolute; top: 5px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 2px var(--surface); }
 :is(.bell, #notiClose, .tab, .nitem):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.noti { display: flex; flex-direction: column; height: min(50vh, 640px); }
+.noti { display: flex; flex-direction: column; height: min(50vh, 640px); overflow: hidden; }   /* 머리줄 배경이 둥근 모서리 밖으로 삐져나오지 않게 */
 #notiClose { flex: none; width: 36px; height: 36px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; cursor: pointer; font-size: 15px; }
 .tabs { display: flex; margin: 14px 0 0; border-bottom: 1px solid var(--line); }
 .tab { flex: 1; padding: 9px 0 10px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
 .tdot { display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: var(--dot); vertical-align: 2px; }
-.nlist { list-style: none; margin: 10px 0 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 0; }
-.nlist li { margin: 0 0 8px; }
-.nitem { display: block; width: 100%; box-sizing: border-box; padding: 11px 13px; text-align: left; background: var(--out); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); font: inherit; cursor: pointer; }
+.nlist { list-style: none; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 0; }
+.nitem { display: block; width: 100%; padding: 12px 2px; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--ink); font: inherit; cursor: pointer; }
 .nitem.static { cursor: default; }
 .nitem .nt { display: block; font-size: 11.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .nitem.unseen .nt::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--dot); vertical-align: 1px; }
