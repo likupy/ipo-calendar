@@ -1491,7 +1491,7 @@ def probe():
         i = t.find("4.공모후 유통가능 물량")
         j = i + 15000 if i >= 0 else -1
         sec = re.sub(r"\s+", " ", t[i:(j if j > i else i + 20000)])
-        out[nm] = {"sec_len": len(sec), "head": sec[:300], "tail": sec[-300:], "합계": [sec[max(0, m.start() - 60):m.start() + 420] for m in re.finditer(r"합\s*계", sec)][:8]}
+        out[nm] = {"sec_len": len(sec), "head": sec[:300], "tail": sec[-300:], "kw": [sec[max(0, m.start() - 120):m.start() + 200] for m in re.finditer(r"공모|의무인수|우리사주|주선|인수", sec)][:12], "pre합계": [sec[max(0, m.start() - 700):m.start() + 20] for m in re.finditer(r"합\s*계", sec)][:2]}
     doc["probe"] = out
     json.dump(doc, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
