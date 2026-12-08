@@ -1489,9 +1489,9 @@ def probe():
     for iid, nm in [('n2353', '인터엑스'), ('n2358', '다비오')]:
         t = text_of(get(DETAIL.format(iid[1:])))
         i = t.find("4.공모후 유통가능 물량")
-        j = t.find("5.", i + 30) if i >= 0 else -1
+        j = i + 15000 if i >= 0 else -1
         sec = re.sub(r"\s+", " ", t[i:(j if j > i else i + 20000)])
-        out[nm] = {"sec_len": len(sec), "head": sec[:300], "tail": sec[-1800:], "합계": [sec[max(0, m.start() - 60):m.start() + 260] for m in re.finditer(r"합\s*계", sec)][:6]}
+        out[nm] = {"sec_len": len(sec), "head": sec[:300], "tail": sec[-300:], "합계": [sec[max(0, m.start() - 60):m.start() + 420] for m in re.finditer(r"합\s*계", sec)][:8]}
     doc["probe"] = out
     json.dump(doc, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
