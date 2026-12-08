@@ -570,9 +570,24 @@ def parse_ext38(t, brokers):
         e["alloc"] = al
     if alr:
         e["alloc_r"] = alr
-    m = re.search(r"합\s*계\s*([\d,]+)\s*100\.00\s*%\s*([\d,]+)\s*100\.00\s*%\s*([\d,]+)\s*([\d.]+)\s*%\s*([\d,]+)\s*([\d.]+)\s*%", t)
+    m = re.search(r"합\s*계\s*(?:-\s*)?([\d,]+)\s*100\.00\s*%\s*([\d,]+)\s*100\.00\s*%\s*([\d,]+)\s*([\d.]+)\s*%\s*([\d,]+)\s*([\d.]+)\s*%", t)
     if m:
         e["tot"], e["free"] = num(m.group(2)), num(m.group(5))
+        # 38 의 유통가능 표는 증권신고서 때의 공모 주식수 기준이라, 공모가 확정 때 공모 주식수를 줄이거나 늘린 종목은 현재 '총공모주식수'와 차이가 난다.
+        # 표에 신주모집 한 줄뿐이고(구주매출·우리사주 줄이 없고) 둘 다 읽힐 때만, 그 차이만큼 상장 후 총주식수·유통가능 주식수를 맞춘다.
+        head = t[:m.start()]
+        k = head.rfind("공모후 유통가능 물량")
+        tb = head[k:] if k >= 0 else ""
+        r = re.search(r"공모주주(?:\s*및\s*공모주주)?\s*신주모집\s*(.{0,160}?)(?:소계|상장주선인|의무인수분)", tb)
+        tm = re.search(r"총\s*공모주식수\s*([\d,]+)\s*주", t)
+        if r and tm and not re.search(r"구주|우리사주", tb):
+            pr = re.findall(r"([\d,]+)\s+[\d.]+\s*%", r.group(1))
+            if pr:
+                tbl, fin_ = num(pr[0]), num(tm.group(1))
+                if 0 < fin_ < tbl and tbl - fin_ < tbl:   # 감액만 반영(증액·구주 포함 총량은 건드리지 않는다)
+                    e["tot"] += fin_ - tbl
+                    e["free"] += fin_ - tbl
+                    e["offer_adj"] = fin_ - tbl
     return e
 
 
@@ -917,6 +932,10 @@ def enrich(merged, old, alias):
         try:
             x = parse_ext38(text_of(get(DETAIL.format(iid[1:]))), it["brokers"])
             e.update(x)
+            if x.get("free"):
+                e.pop("free_src", None)   # 38 표에서 읽었으면 DART 값은 쓰지 않는다
+                if "offer_adj" not in x:
+                    e.pop("offer_adj", None)
             if x.get("alloc"):
                 e.pop("alloc_r", None)
             elif x.get("alloc_r"):
