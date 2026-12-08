@@ -240,12 +240,13 @@ html.mob .dow span { color: var(--ink); font-weight: 700; }
 :is(.bell, #notiClose, .tab, .nitem):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .noti { display: flex; flex-direction: column; height: min(50vh, 640px); }
 #notiClose { flex: none; width: 36px; height: 36px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; cursor: pointer; font-size: 15px; }
-.tabs { display: flex; margin: 14px 0 0; border-bottom: 1px solid var(--line); }
-.tab { flex: 1; padding: 9px 0 10px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.tabs { display: flex; gap: 4px; margin: 14px 0 10px; padding: 3px; border-radius: 12px; background: var(--out); border: 1px solid var(--line); }
+.tab { flex: 1; padding: 8px 0; border: 0; border-radius: 9px; background: none; color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.tab[aria-selected="true"] { color: var(--ink); background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
 .tdot { display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: var(--dot); vertical-align: 2px; }
-.nlist { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; min-height: 0; }
-.nitem { display: block; width: 100%; padding: 12px 2px; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--ink); font: inherit; cursor: pointer; }
+.nlist { list-style: none; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 0; }
+.nlist li { margin: 0 0 8px; }
+.nitem { display: block; width: 100%; box-sizing: border-box; padding: 11px 13px; text-align: left; background: var(--out); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); font: inherit; cursor: pointer; }
 .nitem.static { cursor: default; }
 .nitem .nt { display: block; font-size: 11.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .nitem.unseen .nt::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--dot); vertical-align: 1px; }
@@ -264,7 +265,7 @@ html.mob .dow span { color: var(--ink); font-weight: 700; }
 @supports (-moz-appearance: none) { .sheet:not(.noti) { scrollbar-width: thin; scrollbar-color: var(--line) transparent; } }
 @media (min-width: 640px) { .sheet:not(.noti) { max-height: 70vh; } }
 #sheet.snap { transition: height .24s ease, transform .24s ease; }
-#noti.snap { transition: transform .24s ease; }
+#noti.snap { transition: height .24s ease, transform .24s ease; }
 .sec { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
 .sec h4 { margin: 0 0 10px; font-size: 13px; font-weight: 700; }
 .bk { margin: 0 0 12px; padding: 12px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--out); }
@@ -1024,6 +1025,8 @@ html.mob .dow span { color: var(--ink); font-weight: 700; }
     renderNoti();
     $('scrim').hidden = false;
     $('noti').hidden = false;
+    $('nlist').scrollTop = 0;
+    setNotiState('mid', false);
     $('notiClose').focus();
   }
   function closeNoti(skipFocus) {
@@ -1034,14 +1037,30 @@ html.mob .dow span { color: var(--ink); font-weight: 700; }
     if (!skipFocus) $('bell').focus();
   }
 
-  /* 폰: 알림창도 상세창처럼 아래로 밀면 닫힌다(목록이 맨 위일 때, 또는 위쪽 막대·제목을 잡았을 때) */
-  (function () {
+  /* 폰: 알림창도 상세창처럼 처음엔 화면의 절반, 위로 밀면 크게, 크게 연 상태에서 목록이 맨 위일 때 아래로 밀면 닫힘. 위쪽 막대는 끌어서 크기를 바꾸고 톡 누르면 전환 */
+  let nstate = 'mid';
+  const midNH = () => Math.min(Math.round(window.innerHeight * 0.5), 640);
+  function setNotiState(st, animate) {
     const nt = $('noti');
+    nstate = st;
+    if (!phoneSheet()) { nt.style.height = ''; nt.style.transform = ''; return; }
+    if (animate) { nt.classList.add('snap'); setTimeout(() => nt.classList.remove('snap'), 280); }
+    nt.style.height = (st === 'full' ? fullH() : midNH()) + 'px';
+    nt.style.transform = '';
+  }
+  function dismissNoti() {
+    const nt = $('noti');
+    nt.classList.add('snap');
+    nt.style.transform = 'translateY(100%)';
+    setTimeout(() => closeNoti(), 240);
+  }
+  (function () {
+    const nt = $('noti'), nl = $('nlist');
     let g = null;
     nt.addEventListener('touchstart', e => {
       if (!phoneSheet() || e.touches.length !== 1 || zoomed()) { g = null; return; }
-      const t = e.touches[0], r0 = nt.getBoundingClientRect();
-      g = { x: t.clientX, y: t.clientY, t: Date.now(), mode: null, dy: 0, head: !e.target.closest('#nlist') && t.clientY - r0.top < 70 };
+      const t = e.touches[0], r0 = nt.getBoundingClientRect(), inList = !!e.target.closest('#nlist');
+      g = { x: t.clientX, y: t.clientY, t: Date.now(), mode: null, dy: 0, handle: t.clientY - r0.top < 30, head: !inList && t.clientY - r0.top < 110, h0: r0.height };
     }, { passive: true });
     nt.addEventListener('touchmove', e => {
       if (!g) return;
@@ -1049,25 +1068,36 @@ html.mob .dow span { color: var(--ink); font-weight: 700; }
       if (!g.mode) {
         if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
         if (Math.abs(dx) > Math.abs(dy)) { g = null; return; }
-        g.mode = (dy > 0 && (g.head || $('nlist').scrollTop <= 0)) ? 'down' : 'scroll';
+        const top = g.head || nl.scrollTop <= 0;
+        if (g.handle) g.mode = 'handle';
+        else if (nstate === 'mid') g.mode = dy < 0 ? 'up' : (top ? 'down' : 'scroll');
+        else g.mode = (dy > 0 && top) ? 'down' : 'scroll';
       }
-      if (g.mode !== 'down') return;
+      if (g.mode === 'scroll') return;
       if (e.cancelable) e.preventDefault();
-      g.dy = Math.max(0, dy);
-      nt.style.transform = 'translateY(' + g.dy + 'px)';
+      g.dy = dy;
+      if (g.mode === 'handle') {
+        const want = g.h0 - dy, h = Math.max(midNH(), Math.min(fullH(), want));
+        nt.style.height = h + 'px';
+        nt.style.transform = want < midNH() ? 'translateY(' + (midNH() - want) + 'px)' : '';
+      } else if (g.mode === 'up') nt.style.height = Math.max(midNH(), Math.min(fullH(), midNH() - dy)) + 'px';
+      else nt.style.transform = 'translateY(' + Math.max(0, dy) + 'px)';
     }, { passive: false });
     const end = cancel => {
-      if (!g || g.mode !== 'down') { g = null; return; }
-      const dy = g.dy, v = dy / Math.max(1, Date.now() - g.t);
-      g = null;
-      nt.classList.add('snap');
-      if (!cancel && (dy > 90 || (v > 0.6 && dy > 30))) {
-        nt.style.transform = 'translateY(100%)';
-        setTimeout(() => closeNoti(), 240);
-      } else {
-        nt.style.transform = '';
-        setTimeout(() => nt.classList.remove('snap'), 260);
+      if (g && g.handle && !g.mode && !cancel && Date.now() - g.t < 400) { g = null; setNotiState(nstate === 'mid' ? 'full' : 'mid', true); return; }
+      if (!g || !g.mode || g.mode === 'scroll') { g = null; return; }
+      if (g.mode === 'handle') {
+        const dy = g.dy, want = g.h0 - dy, c = cancel;
+        g = null;
+        if (!c && want < midNH() * 0.6) { dismissNoti(); return; }
+        setNotiState(c ? nstate : (dy < -30 ? 'full' : dy > 30 ? 'mid' : (want > (midNH() + fullH()) / 2 ? 'full' : 'mid')), true);
+        return;
       }
+      const dy = g.dy, v = Math.abs(dy) / Math.max(1, Date.now() - g.t), m = g.mode;
+      g = null;
+      if (m === 'up') setNotiState(!cancel && (-dy > 50 || (v > 0.5 && -dy > 20)) ? 'full' : 'mid', true);
+      else if (!cancel && (dy > 90 || (v > 0.6 && dy > 30))) dismissNoti();
+      else setNotiState(nstate, true);
     };
     nt.addEventListener('touchend', () => end(false), { passive: true });
     nt.addEventListener('touchcancel', () => end(true), { passive: true });
