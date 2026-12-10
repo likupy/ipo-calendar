@@ -340,6 +340,11 @@ html.mob .dow span { color: var(--ink); font-weight: 700; }
 .lvsec:not(.shut) .lvh .ch { transform: rotate(180deg); }
 .lvsec.shut .lvh { margin-bottom: 0; }
 .lvsec.shut > :not(.lvh) { display: none; }
+.lvrp .lvh { margin-bottom: 12px; }
+.lvrp .sub { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.lvrp:not(.shut) .lvh .ch { transform: rotate(180deg); }
+.lvrp.shut .lvh { margin-bottom: 0; }
+.lvrp.shut > :not(.lvh) { display: none; }
 .xth .badge { position: absolute; top: 6px; left: 6px; background: none; padding: 0; border: 0; box-shadow: none; }
 .xyts { display: flex; gap: 10px; overflow-x: auto; margin-right: -18px; padding-right: 18px; padding-bottom: 4px; }
 .xyc { flex: none; width: 200px; color: inherit; text-decoration: none; }
@@ -817,10 +822,15 @@ html.mob .dow span { color: var(--ink); font-weight: 700; }
     const yl = e.yl || [], lvn = yl.filter(v => v.s === 'live'), rpl = yl.filter(v => v.s === 'end');
     const yu = id => 'https://www.youtube.com/watch?v=' + esc(id);
     if (lvn.length || rpl.length) {
-      h += '<div class="sec lvsec' + (lvn.length ? '' : ' shut') + '"><button type="button" class="lvh" onclick="this.parentNode.classList.toggle(\'shut\')"><h4>라이브</h4><span class="r">' + (rpl.length ? '다시보기 ' + rpl.length + '개' : '') + '<span class="ch">▼</span></span></button>' + lvn.map(v => '<a class="lvcard" href="' + yu(v.id) + '" target="_blank" rel="noopener noreferrer"><div class="tt"><span class="lvb">LIVE</span><b>' + esc(v.t) + '</b></div><span class="go">›</span></a>').join('');
-      if (rpl.length) h += '<div class="xyts">' + rpl.map(v => '<a class="xyc" href="' + yu(v.id) + '" target="_blank" rel="noopener noreferrer">' +
-        '<div class="xth" style="background-image:url(https://i.ytimg.com/vi/' + esc(v.id) + '/mqdefault.jpg)"><div class="pl">▶</div><span class="badge"><i class="rpb">다시보기</i></span></div><b>' + esc(v.t) + '</b><span>' + esc(v.c || '공모주투자') + (v.d ? ' · ' + md(v.d) : '') + '</span></a>').join('') + '</div>';
-      h += '</div>';
+      const cards = lvn.map(v => '<a class="lvcard" href="' + yu(v.id) + '" target="_blank" rel="noopener noreferrer"><div class="tt"><span class="lvb">LIVE</span><b>' + esc(v.t) + '</b></div><span class="go">›</span></a>').join('');
+      const reps = rpl.length ? '<div class="xyts">' + rpl.map(v => '<a class="xyc" href="' + yu(v.id) + '" target="_blank" rel="noopener noreferrer">' +
+        '<div class="xth" style="background-image:url(https://i.ytimg.com/vi/' + esc(v.id) + '/mqdefault.jpg)"><div class="pl">▶</div><span class="badge"><i class="rpb">다시보기</i></span></div><b>' + esc(v.t) + '</b><span>' + esc(v.c || '공모주투자') + (v.d ? ' · ' + md(v.d) : '') + '</span></a>').join('') + '</div>' : '';
+      const tg = '<button type="button" class="lvh" onclick="this.parentNode.classList.toggle(\'shut\')">';
+      if (lvn.length) {   /* 방송 중: 라이브 카드는 늘 보이고, 다시보기만 접어 둔다 */
+        h += '<div class="sec"><h4>라이브</h4>' + cards + (rpl.length ? '<div class="lvrp shut">' + tg + '<span class="sub">다시보기 ' + rpl.length + '개</span><span class="r"><span class="ch">▼</span></span></button>' + reps + '</div>' : '') + '</div>';
+      } else {   /* 방송 없음: 칸 전체가 접혀 있고 눌러서 다시보기를 본다 */
+        h += '<div class="sec lvsec shut">' + tg + '<h4>라이브</h4><span class="r">다시보기 ' + rpl.length + '개<span class="ch">▼</span></span></button>' + reps + '</div>';
+      }
     }
     h += '<div class="sec"><h4>분석 영상</h4>';
     if (e.yt && e.yt.length) {
