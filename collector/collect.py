@@ -578,7 +578,10 @@ def parse_ext38(t, brokers):
         head = t[:m.start()]
         k = head.rfind("공모후 유통가능 물량")
         tb = head[k:] if k >= 0 else ""
-        r = re.search(r"공모주주(?:\s*및\s*공모주주)?\s*신주모집\s*(.{0,160}?)(?:소계|상장주선인|의무인수분)", tb)
+        r = None
+        kk = tb.rfind("공모주주")   # '공모주주 신주모집', '공모주주 및 공모주주 신주모집', '공모주주 공모주주' 등 표기가 종목마다 달라 마지막 '공모주주' 뒤를 읽는다
+        if kk >= 0:
+            r = re.match(r"공모주주\s*(.{0,160}?)(?:소계|상장주선인|의무인수분|합\s*계|$)", tb[kk:])
         tm = re.search(r"총\s*공모주식수\s*([\d,]+)\s*주", t)
         if r and tm and not re.search(r"구주|우리사주", tb):
             pr = re.findall(r"([\d,]+)\s+[\d.]+\s*%", r.group(1))
