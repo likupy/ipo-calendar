@@ -1511,8 +1511,8 @@ def probe():
     for nm, rc in (("제논", "20261211000406"), ("엠디에스코리아", "20261211000519")):
         t = fetch_doc_text(rc)
         o = {"len": len(t)}
-        for key in ("경쟁률", "의무보유 ?확약", "수요예측 참여|참여 ?내역|참여 ?현황"):
-            o[key] = [t[max(0, x.start() - 200):x.start() + 700] for x in re.finditer(key, t)][:4]
+        for key in ("참여\\s*건수", r"\d[\d,.]*\s*:\s*1\b", "신청\\s*수량", "확약\\s*기간|확약\\s*신청|기간별"):
+            o[key] = [t[max(0, x.start() - 250):x.start() + 650] for x in re.finditer(key, t)][:3]
         out[nm] = o
     doc["probe"] = out
     json.dump(doc, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
