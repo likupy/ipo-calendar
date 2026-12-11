@@ -1508,12 +1508,13 @@ def main():
 def probe():
     out = {}
     doc = json.load(open(OUT, encoding="utf-8"))
-    t = text_of(get(DETAIL.format("2356")))
-    m = re.search(r"합\s*계\s*(?:-\s*)?([\d,]+)\s*100\.00", t)
-    i = t.rfind("공모후 유통가능 물량", 0, m.start() if m else len(t))
-    tb = re.sub(r"\s+", " ", t[i:(m.end() + 200 if m else i + 6000)])
-    out["tb"] = tb[-3500:]
-    out["총공모"] = [re.sub(r"\s+", " ", t[max(0, x.start() - 80):x.start() + 200]) for x in re.finditer(r"총\s*공모주식수|우리사주", t)][:5]
+    for no, nm in (("2341", "제논"), ("2362", "엠디에스코리아")):
+        t = text_of(get(DETAIL.format(no)))
+        seg = {}
+        for key in ("기관경쟁률", "의무보유확약", "수요예측결과", "참여", "경쟁률"):
+            seg[key] = [re.sub(r"\s+", " ", t[max(0, x.start() - 100):x.start() + 350]) for x in re.finditer(key, t)][:3]
+        seg["parsed"] = {k: v for k, v in parse_ext38(t, []).items() if k in ("comp", "lock_pct", "lock_qty", "apply_qty")}
+        out[nm] = seg
     doc["probe"] = out
     json.dump(doc, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
