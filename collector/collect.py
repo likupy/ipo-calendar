@@ -647,6 +647,39 @@ def read_put(e, reps):
     e.pop("put", None)
 
 
+def parse_dem_doc(t, inst=None):
+    """DART 증권신고서(정정)/투자설명서의 '수요예측 결과' 표에서 기관경쟁률·의무보유 확약을 읽는다.
+    표의 합계와 경쟁률이 서로 맞을 때만 돌려준다(맞지 않으면 빈 값 = 추정 없음)."""
+    tok = r"(?:[\d,]+|-)"
+    m = re.search(r"수량\s+(" + tok + r"(?:\s+" + tok + r")*)\s+경쟁률\s+((?:[\d.]+|-)(?:\s+(?:[\d.]+|-))*)\s*주1", t)
+    if not m:
+        return {}
+    qs, cs = m.group(1).split(), m.group(2).split()
+    if len(qs) != len(cs) or "-" in (qs[-1], cs[-1]):
+        return {}
+    apply_qty, comp = num(qs[-1]), float(cs[-1])
+    m2 = re.search(r"경쟁률은\s*기관투자자\s*배정주식수\s*([\d,]+)\s*주", t[m.end():m.end() + 400])
+    base = num(m2.group(1)) if m2 else inst   # 기준 수량 문장이 없으면 기관 배정 수량(38·공시에서 읽은 값)으로 맞춰 본다
+    if not base or round(apply_qty / base, 2) != comp:
+        return {}
+    i = t.find("확약기간별 수요예측 참여내역", m.end())
+    j = t.find("주당 확정공모가액의 결정", i)
+    if i < 0 or j < 0:
+        return {}
+    seg = t[i:j]
+    def last_qty(label):
+        rows = re.findall(label + r"\s+((?:" + tok + r"\s+)+?)(?=(?:6개월|3개월|1개월|15일|미)\s*확약|합\s*계|구\s*분|주\d\))", seg)
+        if not rows:
+            return None
+        v = rows[-1].split()
+        return 0 if v[-2] == "-" else num(v[-2])
+    lock = [last_qty(lb + r"\s*확약") for lb in ("6개월", "3개월", "1개월", "15일")]
+    non = last_qty(r"미\s*확약")
+    if None in lock or non is None or sum(lock) + non != apply_qty:
+        return {}
+    return {"comp": comp, "apply_qty": apply_qty, "lock_qty": sum(lock), "lock_pct": round(sum(lock) / apply_qty * 100, 2)}
+
+
 def parse_gen_doc(t):
     """증권신고서·투자설명서의 '정정 후' 청약대상자 유형별 표에서 확정된 일반청약자 배정 주식수(범위가 아닌 숫자 하나, '확정공모가액' 기준 문구가 뒤따르는 것)."""
     got = None
@@ -935,6 +968,8 @@ def enrich(merged, old, alias):
         try:
             x = parse_ext38(text_of(get(DETAIL.format(iid[1:]))), it["brokers"])
             e.update(x)
+            if x.get("comp") is not None and x.get("lock_pct") is not None:
+                e.pop("dem_src", None)
             if x.get("free"):
                 e.pop("free_src", None)   # 38 표에서 읽었으면 DART 값은 쓰지 않는다
                 if "offer_adj" not in x:
@@ -983,6 +1018,21 @@ def enrich(merged, old, alias):
                         e["free_src"] = "DART"
                     else:
                         log("  유통가능 주식수를 못 읽음", it["name"], reps["설명서"])
+                if (e.get("comp") is None or e.get("lock_pct") is None) and e.get("dem_rc") != rc_:
+                    # 38 에 수요예측 결과가 아직 없으면 DART 공시의 표에서 읽는다(표 합계가 맞을 때만). 38 에 값이 올라오면 38 값으로 바뀐다.
+                    try:
+                        for k_ in ("설명서", "신고서"):
+                            if reps.get(k_):
+                                dd = parse_dem_doc(fetch_doc_text(reps[k_]), e.get("inst"))
+                                if dd:
+                                    for kk, vv in dd.items():
+                                        if e.get(kk) is None:
+                                            e[kk] = vv
+                                    e["dem_src"] = "DART"
+                                    break
+                        e["dem_rc"] = rc_
+                    except Exception as ex4:
+                        log("  공시 수요예측 읽기 실패(다음에 재시도)", it["name"], ex4)
                 if reps.get("설명서") and not e.get("inst") and e.get("comp") and not e.get("inst_tried"):
                     # 38 이 기관 배정을 범위로만 적는 종목: 투자설명서의 '경쟁률은 우리사주 우선배정 물량을 제외한 N주를 기준으로 산출' 문장에서 읽는다
                     try:
@@ -1506,18 +1556,7 @@ def main():
 
 
 def probe():
-    out = {}
-    doc = json.load(open(OUT, encoding="utf-8"))
-    for nm, rc in (("제논", "20261211000406"), ("엠디에스코리아", "20261211000519")):
-        t = fetch_doc_text(rc)
-        o = {"len": len(t)}
-        i = t.find("의무보유 확약기간별 수요예측 참여내역")
-        o["tbl"] = t[i:i + 1800]
-        o["cmp"] = [t[max(0, x.start() - 200):x.start() + 300] for x in re.finditer("경쟁률", t)][:6]
-        o["dem"] = [t[max(0, x.start() - 100):x.start() + 500] for x in re.finditer("수요예측 결과", t)][:3]
-        out[nm] = o
-    doc["probe"] = out
-    json.dump(doc, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
+    pass
 
 
 if __name__ == "__main__":
