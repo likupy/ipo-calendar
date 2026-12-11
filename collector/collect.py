@@ -1508,13 +1508,12 @@ def main():
 def probe():
     out = {}
     doc = json.load(open(OUT, encoding="utf-8"))
-    for no, nm in (("2341", "제논"), ("2362", "엠디에스코리아")):
-        t = text_of(get(DETAIL.format(no)))
-        seg = {}
-        for key in ("기관경쟁률", "의무보유확약", "수요예측결과", "참여", "경쟁률"):
-            seg[key] = [re.sub(r"\s+", " ", t[max(0, x.start() - 100):x.start() + 350]) for x in re.finditer(key, t)][:3]
-        seg["parsed"] = {k: v for k, v in parse_ext38(t, []).items() if k in ("comp", "lock_pct", "lock_qty", "apply_qty")}
-        out[nm] = seg
+    for nm, rc in (("제논", "20261211000406"), ("엠디에스코리아", "20261211000519")):
+        t = fetch_doc_text(rc)
+        o = {"len": len(t)}
+        for key in ("경쟁률", "의무보유 ?확약", "수요예측 참여|참여 ?내역|참여 ?현황"):
+            o[key] = [t[max(0, x.start() - 200):x.start() + 700] for x in re.finditer(key, t)][:4]
+        out[nm] = o
     doc["probe"] = out
     json.dump(doc, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
