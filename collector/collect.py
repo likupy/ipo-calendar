@@ -761,6 +761,9 @@ def parse_free_doc(t):
             return best
     for m in re.finditer(r"([\d,]+)\s*주\s*\(\s*([\d.]+)\s*%\s*\)\s*는\s*상장\s*직후\s*시장에서\s*유통", t):
         best = {"free": num(m.group(1))}
+        tm = re.findall(r"상장\s*예정\s*주식수\s*(?:\(\s*보통주\s*\))?\s*([\d,]{6,})\s*주", t[max(0, m.start() - 600):m.start()])
+        if tm and 0 < num(m.group(1)) < num(tm[-1]) and abs(num(m.group(1)) / num(tm[-1]) * 100 - float(m.group(2))) < 0.1:
+            best["tot"] = num(tm[-1])   # 정정 후 상장예정주식수(같은 문단의 마지막 값)
     return best
 
 
