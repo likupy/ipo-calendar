@@ -1035,11 +1035,11 @@ def enrich(merged, old, alias):
                         e["dem_rc"] = rc_
                     except Exception as ex4:
                         log("  공시 수요예측 읽기 실패(다음에 재시도)", it["name"], ex4)
-                if reps.get("설명서") and e.get("free_rc") != rc_ + "#2" and e.get("free_src") != "DART":
+                if reps.get("설명서") and e.get("free_rc") != rc_ + "#3" and e.get("free_src") != "DART":
                     # 공모 주식 수가 정정된 종목은 38 표가 정정 전 값일 수 있다. 공시(정정 후) 유통가능 주식수가 38 값과 다르면 공시 값을 쓴다.
                     try:
                         fr2 = parse_free_doc(fetch_doc_text(reps["설명서"]))
-                        e["free_rc"] = rc_ + "#2"
+                        e["free_rc"] = rc_ + "#3"
                         e.pop("free_d", None)
                         if fr2 and fr2.get("free") and fr2.get("tot") and e.get("free") and fr2["free"] != e["free"]:
                             log("  유통가능 38/공시 불일치 → 공시 값 사용", it["name"], e["free"], fr2["free"])
