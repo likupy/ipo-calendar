@@ -800,11 +800,11 @@ html.mob .dow span { color: var(--ink); font-weight: 700; }
       p.brokers.forEach(b => { const A = e.alloc[b], P = p.nvr[b], x = p.nvx[b]; if (A && P && x && x.n) { rowsFin.push([b, A / 2 / x.n, P]); calcNote = true; } });
       if (rowsFin.length !== p.brokers.length) { rowsFin.length = 0; calcNote = false; }
     }
-    if (rowsFin.length && p.nvr) rowsFin.forEach(r => { if (p.nvr[r[0]] > 0) r[2] = Math.max(1, p.nvr[r[0]]); });
+    if (rowsFin.length && p.nvr) rowsFin.forEach(r => { if (p.nvr[r[0]] > 0) r[2] = calcNote ? p.nvr[r[0]] : Math.max(1, p.nvr[r[0]]); });   /* 공시 전 계산은 네이버 비례 경쟁률 그대로(1 미만도 그대로) */
     if (rowsFin.length) {
       h += '<table><tr><th></th><th>균등배정</th><th>비례배정 1주당</th></tr>' + rowsFin.map(r =>
         '<tr><td>' + esc(BN[r[0]] || (r[0] + '증권')) + '</td><td>' + f2(r[1]) + '주</td><td>' + (r[2] == null ? '-' : fmt(Math.round(+r[2].toFixed(2) * p.price * p.margin / 100)) + '원') + '</td></tr>').join('') + '</table>';
-      if (calcNote) h += '<div class="t">실적보고서 공시 전 계산값이에요. 균등배정은 받을 수 있는 최대 주수이고, 공시가 나오면 바뀔 수 있어요.</div>';
+      if (calcNote) h += '<div class="t">실적보고서 공시 전 계산값이에요. 공시가 나오면 바뀔 수 있어요.</div>';
     } else if (f) {
       h += '<div class="w">증권사별 결과는 공시를 확인한 뒤 표시돼요.</div>';
     } else if (ended) {
