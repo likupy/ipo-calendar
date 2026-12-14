@@ -815,7 +815,8 @@ html.mob .dow span { color: var(--ink); font-weight: 700; }
     const no = String(p.id).replace(/^n/, '');
     const d = e.dart || {};
     const dl = rc => 'https://dart.fss.or.kr/dsaf001/main.do?rcpNo=' + rc;
-    let l = '<a class="xchip" href="http://www.38.co.kr/html/fund/?o=v&amp;no=' + esc(no) + '" target="_blank" rel="noopener noreferrer"><i>38</i>종목 정보 ↗</a>';
+    const listed = p.sc && p.listing && ts(p.listing) <= kstToday();   /* 상장일부터 실시간 주가 링크 */
+    let l = (listed ? '<a class="xchip" href="https://m.stock.naver.com/domestic/stock/' + esc(p.sc) + '/total" target="_blank" rel="noopener noreferrer"><i>N</i>실시간 주가 ↗</a>' : '') + '<a class="xchip" href="http://www.38.co.kr/html/fund/?o=v&amp;no=' + esc(no) + '" target="_blank" rel="noopener noreferrer"><i>38</i>종목 정보 ↗</a>';
     if (d['신고서']) l += '<a class="xchip" href="' + dl(d['신고서']) + '" target="_blank" rel="noopener noreferrer"><i>DART</i>증권신고서 ↗</a>';
     if (d['설명서']) l += '<a class="xchip" href="' + dl(d['설명서']) + '" target="_blank" rel="noopener noreferrer"><i>DART</i>투자설명서 ↗</a>';
     if (d['실적']) l += '<a class="xchip" href="' + dl(d['실적']) + '" target="_blank" rel="noopener noreferrer"><i>DART</i>실적보고서 ↗</a>';

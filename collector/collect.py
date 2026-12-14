@@ -1339,6 +1339,8 @@ def main():
             item["band"] = d["band"]
         if d.get("margin"):
             item["margin"] = d["margin"]
+        if d.get("code"):
+            item["sc"] = d["code"]   # 종목코드(6자리): 상장 후 주가 링크용
         item["mchk"] = 1
         if is_spac(d["name"]):
             item["spac"] = True
