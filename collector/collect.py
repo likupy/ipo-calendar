@@ -760,6 +760,8 @@ def parse_free_doc(t):
     for m in re.finditer(r"([\d,]+)\s*주\s*\(\s*([\d.]+)\s*%\s*\)\s*는\s*상장\s*직후\s*시장에서\s*유통", t):
         r = {"free": num(m.group(1))}
         tm = re.findall(r"상장\s*예정\s*주식수\s*(?:\(\s*보통주\s*\))?\s*([\d,]{6,})\s*주", t[max(0, m.start() - 600):m.start()])
+        if not tm:
+            tm = re.findall(r"상장\s*예정\s*주식수\s*(?:\(\s*보통주\s*\))?\s*([\d,]{6,})\s*주", t[max(0, m.start() - 6000):m.start()])
         if tm and 0 < r["free"] < num(tm[-1]) and abs(r["free"] / num(tm[-1]) * 100 - float(m.group(2))) < 0.1:
             r["tot"] = num(tm[-1])   # 같은 문단의 상장예정주식수
         cands.append((m.start(), r))
@@ -868,7 +870,7 @@ def yt_videos():
                     t = re.search(r"<title>([^<]*)</title>", en)
                     d = re.search(r"<published>(\d{4}-\d\d-\d\d)", en)
                     if i and t:
-                        got.append({"id": i.group(1), "t": re.sub(r"&amp;", "&", re.sub(r"&#39;|&apos;", "'", t.group(1))), "p": d.group(1) if d else "", "c": ch["name"]})
+                        got.append({"id": i.group(1), "t": re.sub(r"&amp;", "&", re.sub(r"&#49;|&apos;", "'", t.group(1))), "p": d.group(1) if d else "", "c": ch["name"]})
             except Exception as ex:
                 log("  YouTube RSS 실패:", ch["name"], ex)
         log(f"  YouTube {ch['name']}: {len(got)}개")
@@ -1035,13 +1037,13 @@ def enrich(merged, old, alias):
                         e["dem_rc"] = rc_
                     except Exception as ex4:
                         log("  공시 수요예측 읽기 실패(다음에 재시도)", it["name"], ex4)
-                if reps.get("설명서") and e.get("free_rc") != rc_ + "#3" and e.get("free_src") != "DART":
+                if reps.get("설명서") and e.get("free_rc") != rc_ + "#4" and e.get("free_src") != "DART":
                     # 공모 주식 수가 정정된 종목은 38 표가 정정 전 값일 수 있다. 공시(정정 후) 유통가능 주식수가 38 값과 다르면 공시 값을 쓴다.
                     try:
                         fr2 = parse_free_doc(fetch_doc_text(reps["설명서"]))
-                        e["free_rc"] = rc_ + "#3"
+                        e["free_rc"] = rc_ + "#4"
                         e.pop("free_d", None)
-                        if fr2 and fr2.get("free") and fr2.get("tot") and e.get("free") and fr2["free"] != e["free"]:
+                        if fr2 and fr2.get("free") and e.get("free") and fr2["free"] != e["free"]:
                             log("  유통가능 38/공시 불일치 → 공시 값 사용", it["name"], e["free"], fr2["free"])
                             e["free_d"] = fr2
                     except Exception as ex5:
@@ -1573,12 +1575,7 @@ def main():
 
 
 def probe():
-    doc = json.load(open(OUT, encoding="utf-8"))
-    t = fetch_doc_text("20261211000406")
-    out = {"len": len(t), "res": parse_free_doc(t)}
-    out["m"] = [(x.start(), t[max(0, x.start() - 120):x.start() + 60]) for x in re.finditer(r"([\d,]+)\s*주\s*\(\s*([\d.]+)\s*%\s*\)\s*는\s*상장\s*직후", t)]
-    doc["probe"] = out
-    json.dump(doc, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
+    pass
 
 
 if __name__ == "__main__":
