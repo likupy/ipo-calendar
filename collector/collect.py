@@ -1033,6 +1033,21 @@ def enrich(merged, old, alias):
                         e["dem_rc"] = rc_
                     except Exception as ex4:
                         log("  공시 수요예측 읽기 실패(다음에 재시도)", it["name"], ex4)
+                if reps.get("설명서") and e.get("free_rc") != rc_ and e.get("free_src") != "DART":
+                    # 공모 주식 수가 정정된 종목은 38 표가 정정 전 값일 수 있다. 공시(정정 후) 유통가능 주식수가 38 값과 다르면 공시 값을 쓴다.
+                    try:
+                        fr2 = parse_free_doc(fetch_doc_text(reps["설명서"]))
+                        e["free_rc"] = rc_
+                        e.pop("free_d", None)
+                        if fr2 and fr2.get("free") and fr2.get("tot") and e.get("free") and fr2["free"] != e["free"]:
+                            log("  유통가능 38/공시 불일치 → 공시 값 사용", it["name"], e["free"], fr2["free"])
+                            e["free_d"] = fr2
+                    except Exception as ex5:
+                        log("  공시 유통가능 읽기 실패(다음에 재시도)", it["name"], ex5)
+                if e.get("free_d") and e.get("free_src") != "DART":
+                    e.update(e["free_d"])
+                    e["free_src"] = "DART"
+                    e.pop("offer_adj", None)
                 if reps.get("설명서") and not e.get("inst") and e.get("comp") and not e.get("inst_tried"):
                     # 38 이 기관 배정을 범위로만 적는 종목: 투자설명서의 '경쟁률은 우리사주 우선배정 물량을 제외한 N주를 기준으로 산출' 문장에서 읽는다
                     try:
@@ -1556,17 +1571,7 @@ def main():
 
 
 def probe():
-    doc = json.load(open(OUT, encoding="utf-8"))
-    out = {}
-    t = text_of(get(DETAIL.format("2341")))
-    i = t.rfind("공모후 유통가능 물량")
-    out["38tbl"] = t[i:i + 1500]
-    out["38lock"] = [t[max(0, x.start() - 300):x.start() + 400] for x in re.finditer("의무보유확약", t)][:2]
-    out["38any"] = [t[max(0, x.start() - 80):x.start() + 120] for x in re.finditer(r"유통가능\s*(?:금액|비율)|298", t)][:6]
-    d = fetch_doc_text("20261211000406")
-    out["dart"] = [d[max(0, x.start() - 300):x.start() + 500] for x in re.finditer(r"상장\s*직후|유통가능\s*물량은", d)][:4]
-    doc["probe"] = out
-    json.dump(doc, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
+    pass
 
 
 if __name__ == "__main__":

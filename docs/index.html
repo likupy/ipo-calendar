@@ -762,7 +762,9 @@ html.mob .dow span { color: var(--ink); font-weight: 700; }
     const fin = f && f.inst && f.unlock != null;
     const post = p.refund ? '배정 공고일(' + md(p.refund) + ') 이후 바뀐 값이 표시돼요.' : '배정 결과가 공시되면 바뀐 값이 표시돼요.';
     const wt = t => '<div class="wt">' + t + '</div>';
-    const preLk = hasDem && e.lock_pct != null;
+    const lkp = e.apply_qty && e.lock_qty != null ? e.lock_qty / e.apply_qty * 100 : e.lock_pct;   /* 확약이 아주 작으면(0.01% 미만) 소수 셋째 자리까지 보여 준다 */
+    const fl = n => n > 0 && n < 0.01 ? n.toFixed(3) : f2(n);
+    const preLk = hasDem && lkp != null;
     const preFl = preLk && calc && e.apply_qty && e.lock_qty != null ? (e.free - e.inst * e.lock_qty / e.apply_qty) * p.price : null;
     const lk1 = fin ? (f.inst - f.unlock) / f.inst * 100 : null;
     const fl1 = fin && e.free && p.price != null ? (e.free - (f.inst - f.unlock) - (f.gen != null && f.got != null ? Math.max(0, f.gen - f.got) : 0)) * p.price : null;   /* 일반청약이 미달이면 청약 안 된 물량은 인수회사 몫이라 유통가능에서 뺀다 */
@@ -770,8 +772,8 @@ html.mob .dow span { color: var(--ink); font-weight: 700; }
     const dw = e.dem_dates ? '수요예측(' + md(e.dem_dates[0]) + '~' + md(e.dem_dates[1]) + ') 결과가 공시되면 표시돼요.' : '수요예측 결과가 공시되면 표시돼요.';
     h += '<div class="xcd"><div class="lb">기관 수요예측 경쟁률</div>' + (hasDem ? '<div class="bg">' + f2(e.comp) + '<small>: 1</small></div><div class="ex">기관 투자자 신청이 공모 물량의 약 ' + fmt(Math.round(e.comp)) + '배였어요.</div>' : '<div class="bg none">결과 대기</div><div class="ex">' + dw + '</div>') + '</div>';
     h += '<div class="xcd"><div class="lb">의무보유 확약 비율</div>';
-    if (fin) h += '<div class="bg">' + f2(lk1) + '<small>%</small></div><div class="chg">수요예측 후 ' + f2(e.lock_pct) + '% <span>→</span> <b>' + f2(lk1) + '%</b></div>';
-    else if (preLk) h += '<div class="bg">' + f2(e.lock_pct) + '<small>%</small></div>' + wt('수요예측 후 · ' + post);
+    if (fin) h += '<div class="bg">' + f2(lk1) + '<small>%</small></div><div class="chg">수요예측 후 ' + fl(lkp) + '% <span>→</span> <b>' + f2(lk1) + '%</b></div>';
+    else if (preLk) h += '<div class="bg">' + fl(lkp) + '<small>%</small></div>' + wt('수요예측 후 · ' + post);
     else h += '<div class="bg none">결과 대기</div>' + wt('수요예측 후 표시돼요.');
     h += '<div class="ex">기관이 일정 기간 팔지 않겠다고 약속한 비율이에요.</div></div>';
     h += '<div class="xcd"><div class="lb">유통가능금액</div>';
