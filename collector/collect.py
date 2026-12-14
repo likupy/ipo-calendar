@@ -1573,7 +1573,12 @@ def main():
 
 
 def probe():
-    pass
+    doc = json.load(open(OUT, encoding="utf-8"))
+    t = fetch_doc_text("20261211000406")
+    out = {"len": len(t), "res": parse_free_doc(t)}
+    out["m"] = [(x.start(), t[max(0, x.start() - 120):x.start() + 60]) for x in re.finditer(r"([\d,]+)\s*주\s*\(\s*([\d.]+)\s*%\s*\)\s*는\s*상장\s*직후", t)]
+    doc["probe"] = out
+    json.dump(doc, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
 
 if __name__ == "__main__":
