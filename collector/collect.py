@@ -1456,6 +1456,24 @@ def main():
             pass   # 이번 갱신에서 목록에 없으면 직전 값 유지
         else:
             it_.pop("px", None)
+    for it_ in merged.values():   # 38 에서 종목코드를 못 읽은 상장 종목은 DART 기업개황의 종목코드로 채운다(한 번만 시도)
+        if it_.get("sc") or it_.get("sc_tried") or not it_.get("listing") or it_["listing"] > today_s:
+            continue
+        old_ = old.get(it_["id"]) or {}
+        if old_.get("sc"):
+            it_["sc"] = old_["sc"]
+            continue
+        c_ = (old_.get("ext") or {}).get("corp") or (it_.get("ext") or {}).get("corp")
+        if not c_:
+            continue
+        try:
+            sc_ = (call("company.json", corp_code=c_).get("stock_code") or "").strip()
+            if re.fullmatch(r"[0-9A-Z]{6}", sc_):
+                it_["sc"] = sc_
+            else:
+                it_["sc_tried"] = 1
+        except Exception as ex:
+            log("  종목코드 읽기 실패(다음에 재시도)", it_.get("name"), ex)
     try:
         backfill(merged, today_s)
     except Exception as e:
