@@ -1556,7 +1556,17 @@ def main():
 
 
 def probe():
-    pass
+    doc = json.load(open(OUT, encoding="utf-8"))
+    out = {}
+    t = text_of(get(DETAIL.format("2341")))
+    i = t.rfind("공모후 유통가능 물량")
+    out["38tbl"] = t[i:i + 1500]
+    out["38lock"] = [t[max(0, x.start() - 300):x.start() + 400] for x in re.finditer("의무보유확약", t)][:2]
+    out["38any"] = [t[max(0, x.start() - 80):x.start() + 120] for x in re.finditer(r"유통가능\s*(?:금액|비율)|298", t)][:6]
+    d = fetch_doc_text("20261211000406")
+    out["dart"] = [d[max(0, x.start() - 300):x.start() + 500] for x in re.finditer(r"상장\s*직후|유통가능\s*물량은", d)][:4]
+    doc["probe"] = out
+    json.dump(doc, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
 
 if __name__ == "__main__":
