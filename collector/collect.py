@@ -746,8 +746,8 @@ def parse_report_brokers(t, brokers):
 
 
 def parse_free_doc(t):
-    """투자설명서 '상장 이후 유통물량 출회에 따른 위험' 문장에서 상장 직후 유통가능 주식수(와 상장예정주식수). 정정 전·후가 함께 있으면 마지막 것을 쓴다."""
-    best = None
+    """투자설명서 '상장 이후 유통물량 출회에 따른 위험' 문장에서 상장 직후 유통가능 주식수(와 상장예정주식수). 정정 전·후가 함께 있으면 문서에서 가장 뒤에 나온 것(정정 후)을 쓴다."""
+    cands = []   # (문서 내 위치, 결과)
     for rx, order in (
         (r"상장\s*예정\s*주식수[^.]{0,60}?([\d,]{6,})\s*주\s*중\s*(?:약\s*)?([\d.]+)\s*%\s*에\s*해당하는\s*([\d,]+)\s*주는\s*상장\s*직후", "tpf"),
         (r"상장\s*예정\s*주식수\s*([\d,]{6,})\s*주(?:\([^)]*\))?\s*중\s*상장일\s*유통가능\s*물량은\s*([\d,]+)\s*주\s*\(상장일\s*기준\s*([\d.]+)\s*%\)", "tfp"),
@@ -756,15 +756,14 @@ def parse_free_doc(t):
             g = m.groups()
             tot, free, pct = (num(g[0]), num(g[2]), float(g[1])) if order == "tpf" else (num(g[0]), num(g[1]), float(g[2]))
             if tot and free and abs(free / tot * 100 - pct) < 0.1:
-                best = {"tot": tot, "free": free}
-        if best:
-            return best
+                cands.append((m.start(), {"tot": tot, "free": free}))
     for m in re.finditer(r"([\d,]+)\s*주\s*\(\s*([\d.]+)\s*%\s*\)\s*는\s*상장\s*직후\s*시장에서\s*유통", t):
-        best = {"free": num(m.group(1))}
+        r = {"free": num(m.group(1))}
         tm = re.findall(r"상장\s*예정\s*주식수\s*(?:\(\s*보통주\s*\))?\s*([\d,]{6,})\s*주", t[max(0, m.start() - 600):m.start()])
-        if tm and 0 < num(m.group(1)) < num(tm[-1]) and abs(num(m.group(1)) / num(tm[-1]) * 100 - float(m.group(2))) < 0.1:
-            best["tot"] = num(tm[-1])   # 정정 후 상장예정주식수(같은 문단의 마지막 값)
-    return best
+        if tm and 0 < r["free"] < num(tm[-1]) and abs(r["free"] / num(tm[-1]) * 100 - float(m.group(2))) < 0.1:
+            r["tot"] = num(tm[-1])   # 같은 문단의 상장예정주식수
+        cands.append((m.start(), r))
+    return max(cands, key=lambda c: c[0])[1] if cands else None
 
 
 def find_corp(name, sub0):
