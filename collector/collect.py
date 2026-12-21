@@ -840,6 +840,14 @@ def yt_channels(key):
     return chs
 
 
+def kst_date(ts):
+    """YouTube 게시 시각(UTC, ISO)을 한국 날짜(YYYY-MM-DD)로. 읽지 못하면 UTC 날짜."""
+    try:
+        return (datetime.strptime(ts[:19], "%Y-%m-%dT%H:%M:%S") + timedelta(hours=9)).strftime("%Y-%m-%d")
+    except Exception:
+        return (ts or "")[:10]
+
+
 def yt_videos():
     """채널들의 영상 제목 목록. YT_API_KEY 가 있으면 채널당 최근 수백 개, 없으면 RSS(채널당 최근 15개)."""
     key = os.environ.get("YT_API_KEY", "").strip()
@@ -855,7 +863,7 @@ def yt_videos():
                     j = json.loads(get(u, timeout=30))
                     for it in j.get("items", []):
                         sn = it.get("snippet", {})
-                        got.append({"id": sn.get("resourceId", {}).get("videoId"), "t": sn.get("title", ""), "p": (sn.get("publishedAt") or "")[:10], "c": ch["name"]})
+                        got.append({"id": sn.get("resourceId", {}).get("videoId"), "t": sn.get("title", ""), "p": (sn.get("publishedAt") or "")[:10], "pk": kst_date(sn.get("publishedAt")), "c": ch["name"]})
                     tok = j.get("nextPageToken", "")
                     if not tok:
                         break
@@ -965,6 +973,12 @@ def enrich(merged, old, alias):
                 read_put(oe, oe["dart"])
                 oe["put_v"] = 2
                 oe["put_rc"] = "/".join(oe["dart"].get(k, "") for k in ("설명서", "신고서"))
+            if oe.get("yt") and it.get("listing"):   # 이미 저장된 분석 영상도 상장일 이후 게시분은 뺀다
+                yt2 = [v for v in oe["yt"] if (v.get("pk") or v.get("p") or "") < it["listing"]]
+                if len(yt2) != len(oe["yt"]):
+                    oe = dict(oe, yt=yt2)
+                    if not yt2:
+                        oe.pop("yt")
             it["ext"] = oe   # 상장한 지 며칠 지난 종목은 읽는 방식이 바뀔 때까지 다시 읽지 않는다
             continue
         e = dict((old.get(iid) or {}).get("ext", {}))
@@ -1101,6 +1115,8 @@ def enrich(merged, old, alias):
                     lv = bool(re.search(r"LIVE|라이브|실시간", cand[i]["t"], re.I))
                 if not lv:
                     keep[i] = dict(cand[i], lv=False)
+            if it.get("listing"):   # 분석 영상은 상장일 전일까지 올라온 것만(상장일 이후 영상은 제목에 종목명이 있어도 제외)
+                keep = {i: v for i, v in keep.items() if (v.get("pk") or v.get("p") or "") < it["listing"]}
             e["yt"] = sorted(keep.values(), key=lambda v: v.get("p", ""), reverse=True)[:4]
             lc = [i for i in cand if LIVE_TITLE.search(cand[i]["t"])]
             li = (yt_live_info(lc, apikey) if lc else {}) if apikey else None
