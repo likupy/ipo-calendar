@@ -800,7 +800,7 @@ html.mob .dow span { color: var(--ink); font-weight: 700; }
       p.brokers.forEach(b => { const A = e.alloc[b], P = p.nvr[b], x = p.nvx[b]; if (A && P && x && x.n) { rowsFin.push([b, A / 2 / x.n, P]); calcNote = true; } });
       if (rowsFin.length !== p.brokers.length) { rowsFin.length = 0; calcNote = false; }
     }
-    if (rowsFin.length && p.nvr) rowsFin.forEach(r => { if (p.nvr[r[0]] > 0 && (calcNote || r[2] == null)) r[2] = p.nvr[r[0]]; });   /* 네이버 비례 경쟁률 그대로(1 미만도 그대로) */
+    if (rowsFin.length && p.nvr) rowsFin.forEach(r => { const v = p.nvr[r[0]]; if (v > 0 && (r[2] == null || Math.abs(r[2] - v) > 0.005)) r[2] = v; });   /* 네이버 값(부적격·중복 청약 제외한 최종)을 따르되, 실적보고서 값이 네이버 반올림 범위 안이면 더 정확한 보고서 값 */   /* 네이버 비례 경쟁률 그대로(1 미만도 그대로) */
     if (rowsFin.length) {
       h += '<table><tr><th></th><th>균등배정</th><th>비례배정 1주당</th></tr>' + rowsFin.map(r =>
         '<tr><td>' + esc(BN[r[0]] || (r[0] + '증권')) + '</td><td>' + f2(r[1]) + '주</td><td>' + (r[2] == null ? '-' : fmt(Math.round(r[2] * p.price * p.margin / 100)) + '원') + '</td></tr>').join('') + '</table>';
