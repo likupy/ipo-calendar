@@ -1611,7 +1611,12 @@ def main():
 
 
 def probe():
-    pass
+    doc = json.load(open(OUT, encoding="utf-8"))
+    t = text_of(get(DETAIL.format("2362")))
+    out = {"lock": [t[max(0, x.start() - 400):x.start() + 700] for x in re.finditer("의무보유확약", t)][:3], "comp": [t[max(0, x.start() - 100):x.start() + 200] for x in re.finditer("기관경쟁률", t)][:2]}
+    out["parsed"] = parse_ext38(t, ["미래"])
+    doc["probe"] = out
+    json.dump(doc, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
 
 if __name__ == "__main__":
